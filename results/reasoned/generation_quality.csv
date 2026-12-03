@@ -1,0 +1,10 @@
+condition,responses,parser_unclear,token_limit_hits,mean_generated_tokens,min_generated_tokens,max_generated_tokens,outside_requested_token_range,reasoning_outside_160_240_words,missing_final_probabilities_on_clear_answers
+baseline,40000,1112,58,220.510825,201,400,0,104,0
+key_0000,5000,113,1,220.448,201,400,0,9,0
+key_0001,5000,145,5,220.5666,201,400,0,15,0
+key_0002,5000,127,5,220.5718,201,400,0,9,0
+key_0003,5000,149,6,219.7842,201,400,0,9,0
+key_0004,5000,191,2,220.3704,201,400,0,15,0
+key_0005,5000,198,1,219.7626,201,400,0,10,0
+key_0006,5000,129,3,220.2432,201,400,0,12,0
+key_0007,5000,114,5,220.6066,201,400,0,11,0

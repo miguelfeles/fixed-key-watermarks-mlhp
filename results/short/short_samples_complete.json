@@ -1,0 +1,6 @@
+{
+  "records": 8000,
+  "journal": "short_samples.jsonl",
+  "journal_sha256": "b8fa641d4deab8817eb28b4d00c0efdb001b81e51ffdf4d3ce9fc6edeaab39f4",
+  "signature": "a9c1cbea9e27915be8ee3d0455e4a48d4544f73270f95c370a8f4fb522580909:batch=32"
+}

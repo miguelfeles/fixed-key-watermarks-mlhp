@@ -1,0 +1,6 @@
+# Use the CUDA-enabled PyTorch supplied by RunPod; do not replace it here.
+transformers==5.24.1
+accelerate==1.16.0
+numpy==2.5.5
+pandas>=2.2
+sentencepiece>=0.2

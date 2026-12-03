@@ -1,0 +1,39 @@
+{
+  "source_signature": "de595621d32f484f1ca6153514c65557f4d62f78758d1b8f66a4dba1eda4af86",
+  "prefill": "Final answer: -",
+  "mode": "exploratory_coverage",
+  "short_ready": false,
+  "batch_size": 32,
+  "minimum_label_mass": 0.95,
+  "pilot_checks": [
+    {
+      "prefill": "Final answer: -",
+      "short_low_mass_rows": 24,
+      "short_unclear_samples": 8,
+      "short_missing_choice_token_measurements": 8,
+      "short_ready": false
+    },
+    {
+      "prefill": "Final answer:",
+      "short_low_mass_rows": 57,
+      "short_unclear_samples": 4,
+      "short_missing_choice_token_measurements": 53,
+      "short_ready": false
+    },
+    {
+      "prefill": "My answer is",
+      "short_low_mass_rows": 91,
+      "short_unclear_samples": 32,
+      "short_missing_choice_token_measurements": 66,
+      "short_ready": false
+    },
+    {
+      "prefill": "I choose option",
+      "short_low_mass_rows": 20,
+      "short_unclear_samples": 24,
+      "short_missing_choice_token_measurements": 26,
+      "short_ready": false
+    }
+  ],
+  "signature": "a9c1cbea9e27915be8ee3d0455e4a48d4544f73270f95c370a8f4fb522580909"
+}

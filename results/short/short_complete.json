@@ -1,0 +1,6 @@
+{
+  "records": 200200,
+  "journal": "short.jsonl",
+  "journal_sha256": "4b6b93dce90d48d15c40bd17f6327cafd06fae682a528994dedc9fdb3463bf32",
+  "signature": "a9c1cbea9e27915be8ee3d0455e4a48d4544f73270f95c370a8f4fb522580909:depth=30:batch=32"
+}

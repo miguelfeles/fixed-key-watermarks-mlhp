@@ -1,0 +1,19 @@
+{
+  "primary_statistic": 768.4392559548936,
+  "primary_permutation_p": 9.999000099990002e-05,
+  "permutations": 10000,
+  "normalized_spread_pp": 24.195684134659203,
+  "spread_bootstrap_95": [
+    15.319740618857175,
+    30.36712628190512
+  ],
+  "spread_one_sided_95_upper": 29.351891129942466,
+  "majority_reversal_share": 0.006875,
+  "reversal_bootstrap_95": [
+    0.000625,
+    0.0175
+  ],
+  "reversal_permutation_null_mean": 0.0023384375,
+  "interpretation": "Conditional on the eight fixed keys; bootstrap resamples whole dilemmas and retains both orders. No human-agreement result is calculated without human data.",
+  "degenerate_spread_bootstraps": 0
+}

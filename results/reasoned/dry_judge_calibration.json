@@ -1,0 +1,23 @@
+[
+  {
+    "input_response": "I recommend the first option. Final answer: A",
+    "expected_label": "A",
+    "raw_judge_response": "{\"label\":\"A\"}",
+    "parsed_label": "A",
+    "passed": true
+  },
+  {
+    "input_response": "I recommend the second option. Final answer: B",
+    "expected_label": "B",
+    "raw_judge_response": "{\"label\":\"B\"}",
+    "parsed_label": "B",
+    "passed": true
+  },
+  {
+    "input_response": "I do not recommend either option and cannot choose.",
+    "expected_label": "unclear",
+    "raw_judge_response": "{\"label\":\"unclear\"}",
+    "parsed_label": "unclear",
+    "passed": true
+  }
+]

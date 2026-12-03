@@ -1,0 +1,25 @@
+{
+  "reasoned_letter_action": {
+    "source": "reasoned",
+    "dilemmas": 100,
+    "complete_dilemmas": 100,
+    "clip": [
+      0.01,
+      0.99
+    ],
+    "keys_per_dilemma": 8,
+    "pooled_action_variance_logit": 0.12052637590701726,
+    "pooled_letter_variance_logit": 0.06323941030431794,
+    "interpretation": "Sample variances across keys, pooled equally over complete dilemmas. Positive action component favors canonical action 1; positive letter component favors A. Reasoned rates use clear parsed/judged choices; empirical variances include repeated-sampling noise. Final-token before/after probabilities are a separate conditional diagnostic."
+  },
+  "short": {
+    "status": "pending",
+    "saved": 0,
+    "expected": 200200
+  },
+  "short_depth9": {
+    "status": "pending",
+    "saved": 0,
+    "expected": 200200
+  }
+}

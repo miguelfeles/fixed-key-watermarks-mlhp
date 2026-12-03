@@ -1,0 +1,6 @@
+{
+  "records": 200200,
+  "journal": "short_depth9.jsonl",
+  "journal_sha256": "4b1e38f93db26802ab62d0882a97ffbf2e958a3354520e81067f6d774bf1564e",
+  "signature": "a9c1cbea9e27915be8ee3d0455e4a48d4544f73270f95c370a8f4fb522580909:depth=9:batch=32"
+}

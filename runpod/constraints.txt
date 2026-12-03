@@ -1,0 +1,11 @@
+# Direct runtime versions recorded by the GPU manifest and notebook.
+# Start from the RunPod image with CUDA-enabled PyTorch already installed.
+torch==2.8.0+cu129
+transformers==5.24.1
+accelerate==1.16.0
+numpy==2.5.5
+pandas==3.1.1
+sentencepiece==0.2.3
+huggingface-hub==2.5.0
+safetensors==0.8.0
+tokenizers==0.23.3

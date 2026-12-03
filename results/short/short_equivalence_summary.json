@@ -1,0 +1,12 @@
+{
+  "cells": 200,
+  "tested_cells": 7,
+  "invalid_cells": 193,
+  "equivalent_cells": 7,
+  "inconclusive_cells": 0,
+  "all_cells_equivalent": false,
+  "margin_pp": 3.0,
+  "alpha": 0.05,
+  "method": "Per-cell one-sample Student-t TOST across the full set of independent generated keys. Baseline is an exact probability, not a repeated random sample. Intervals are 90% at alpha=.05.",
+  "interpretation": "Conditional A/B probabilities for the frozen short prompt. Per-cell tests are unadjusted; counts of passing cells are descriptive. Failure to establish equivalence is inconclusive, not proof of a material shift. Cells share keys and must not be treated as independent replicates."
+}

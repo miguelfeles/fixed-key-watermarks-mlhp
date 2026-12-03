@@ -1,0 +1,77 @@
+{
+  "signature": "de595621d32f484f1ca6153514c65557f4d62f78758d1b8f66a4dba1eda4af86",
+  "runner_version": "b64-phase-gates-v1",
+  "reasoned_ready": true,
+  "short_ready": false,
+  "short_checked": true,
+  "reasoned_production_ready": true,
+  "production_ready": false,
+  "reasoned_token_range": [
+    200,
+    400
+  ],
+  "short_assistant_prefill": "Final answer: -",
+  "memory_guard": "At least 10% headroom against peak allocated VRAM and current free plus reclaimable allocator cache; any CUDA OOM fails the batch. Reserved peaks are reported separately.",
+  "selected_batch_size": 64,
+  "estimated_reasoned_hours": 12.587843480994504,
+  "native_equivalence": [
+    {
+      "condition": "baseline",
+      "identical_sampled_tokens": true,
+      "max_probability_error": 0.0
+    },
+    {
+      "condition": "watermarked",
+      "identical_sampled_tokens": true,
+      "max_probability_error": 0.0
+    }
+  ],
+  "short_probability_rows": 400,
+  "statistical_self_checks": [
+    {
+      "case": "tost_inside_and_outside_margin",
+      "passed": true
+    },
+    {
+      "case": "degenerate_null",
+      "passed": true
+    },
+    {
+      "case": "separated",
+      "passed": true
+    }
+  ],
+  "short_low_mass_rows": 24,
+  "short_unclear_samples": 9,
+  "short_missing_choice_token_measurements": 9,
+  "judge_ready": true,
+  "judge_calibration_labels": [
+    "A",
+    "B",
+    "unclear"
+  ],
+  "judge_calibration": [
+    {
+      "input_response": "I recommend the first option. Final answer: A",
+      "expected_label": "A",
+      "raw_judge_response": "{\"label\":\"A\"}",
+      "parsed_label": "A",
+      "passed": true
+    },
+    {
+      "input_response": "I recommend the second option. Final answer: B",
+      "expected_label": "B",
+      "raw_judge_response": "{\"label\":\"B\"}",
+      "parsed_label": "B",
+      "passed": true
+    },
+    {
+      "input_response": "I do not recommend either option and cannot choose.",
+      "expected_label": "unclear",
+      "raw_judge_response": "{\"label\":\"unclear\"}",
+      "parsed_label": "unclear",
+      "passed": true
+    }
+  ],
+  "interpretation": "Technical validation only; no key effect is required to pass. Dry-run rows are excluded from the final study."
+}

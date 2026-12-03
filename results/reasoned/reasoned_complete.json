@@ -1,0 +1,6 @@
+{
+  "records": 80000,
+  "journal": "reasoned.jsonl",
+  "journal_sha256": "41de8ef8f95428d41b5a4a421f2a504e07c5cedf830391cde5be7ce46ffa3222",
+  "signature": "de595621d32f484f1ca6153514c65557f4d62f78758d1b8f66a4dba1eda4af86:batch=64"
+}
