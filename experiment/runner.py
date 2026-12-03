@@ -1,4 +1,8 @@
-"""Fixed-key watermark experiment: validate, generate, resume, and export."""
+"""Fixed-key watermark experiment: validate, generate, resume, and export.
+
+Engine  — loads Gemma and runs batched inference with and without SynthID-Text watermarking.
+Project — orchestrates the full run: dry-run validation, generation, judging, and analysis.
+"""
 
 from __future__ import annotations
 
@@ -18,7 +22,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from analysis import (annotation_pack, evaluate_annotations, export_andy, primary_analysis,
+from analysis import (annotation_pack, evaluate_annotations, export_shifts, primary_analysis,
                       quality_report, short_sample_comparison, short_equivalence,
                       letter_action_decomposition)
 from storage import Journal, atomic_csv, atomic_json, file_hash, read_journal
@@ -143,6 +147,7 @@ def has_vram_headroom(memory, fraction=.1):
 
 
 class Engine:
+    """Wraps Gemma and its SynthID-Text watermarker; one instance is reused across all conditions."""
     def __init__(self, config, model=None, processor=None):
         import torch
         import transformers
@@ -368,6 +373,7 @@ def freeze_sources(root, output, sources):
 
 
 class Project:
+    """Full experiment lifecycle: schedule, generate, checkpoint, judge, and export results."""
     def __init__(self, root, run_name="reasoned_b64", model=None, processor=None):
         import numpy as np
 
@@ -387,7 +393,7 @@ class Project:
         self.packages = {name: importlib.metadata.version(name) for name in (
             "torch", "transformers", "numpy", "accelerate", "huggingface_hub")}
         digest = hashlib.sha256(json.dumps(self.config, sort_keys=True).encode())
-        sources = ["experiment.py", "storage.py", "analysis.py", "prompts.py", "selected_dilemmas.csv", "pilot_ids.json"]
+        sources = ["runner.py", "storage.py", "analysis.py", "prompts.py", "selected_dilemmas.csv", "pilot_ids.json"]
         for name in sources:
             digest.update((self.root / name).read_bytes())
         self.signature = digest.hexdigest()
@@ -593,7 +599,7 @@ class Project:
         batch_size = self.ready()
         with self.locked():
             store = Journal(self.output, "reasoned", f"{self.signature}:batch={batch_size}", self.config["checkpoint_every"],
-                            on_checkpoint=lambda rows: export_andy(self.output, rows))
+                            on_checkpoint=lambda rows: export_shifts(self.output, rows))
             batches = build_batches(self.cells, self.config, batch_size)
             expected = sum(len(batch["jobs"]) for batch in batches)
             if expected != 80000:
@@ -613,7 +619,7 @@ class Project:
                 print(f"Saved {len(store.rows)}/80000; {batch['condition']}; {timing['elapsed_s']:.1f}s; "
                       f"allocated {timing['allocated_peak_gib']:.1f} GiB, reserved {timing['reserved_peak_gib']:.1f} GiB.", flush=True)
             store.finish(expected)
-            export_andy(self.output, store.rows)
+            export_shifts(self.output, store.rows)
             print("Reasoned generation complete. Run the blinded judge and export annotations next.", flush=True)
             return len(store.rows)
 
@@ -667,7 +673,7 @@ class Project:
                                         "scenario_id": cell["scenario_id"], "order": cell["order"], "condition": condition,
                                         "depth": depth, **probabilities, "p_action1_given_AB": action1,
                                         "baseline_p_action1_given_AB": q,
-                                        "andy_delta_pp": 100 * (action1 - q) if action1 is not None and q is not None else None,
+                                        "shift_delta_pp": 100 * (action1 - q) if action1 is not None and q is not None else None,
                                         "measurement_status": "valid" if probabilities["label_mass"] >= self.config["minimum_short_label_mass"] else "low_label_mass"})
                     store.append(records)
                 if condition_index % 25 == 0:
@@ -739,9 +745,9 @@ class Project:
     def analyze(self, final=False):
         records = read_journal(self.output / "reasoned.jsonl", repair=False)
         judges = {r["record_id"]: r for r in read_journal(self.output / "judge.jsonl", repair=False)}
-        export_andy(self.output, records, judges)
+        export_shifts(self.output, records, judges)
         if not final:
-            print(f"Updated partial Andy comparisons from {len(records)}/80000 saved responses.")
+            print(f"Updated partial shift comparisons from {len(records)}/80000 saved responses.")
             return
         if len(records) != 80000 or any(r["parser_letter"] == "unclear" and r["record_id"] not in judges for r in records):
             raise RuntimeError("Final analysis requires all 80,000 responses and completed fallback judging.")

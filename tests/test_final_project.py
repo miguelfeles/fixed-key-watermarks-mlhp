@@ -12,12 +12,12 @@ WORKSPACE = PROJECT_ROOT / "fixed_key_watermarks" / "workspace_final"
 FINAL_ROOT = WORKSPACE / "runpod"
 sys.path.insert(0, str(FINAL_ROOT))
 from storage import Journal, read_journal
-from analysis import andy_table, annotation_pack, cohen_kappa, evaluate_annotations, short_sample_comparison
+from analysis import shift_table, annotation_pack, cohen_kappa, evaluate_annotations, short_sample_comparison
 from analysis import letter_action_decomposition, short_equivalence, student_t_sf, student_t_critical, tost_mean
-from experiment import Engine, build_batches, canonical, final_letter_step, judge_prompt, load_cells, parse_judge
-from experiment import check_setup_manifest, freeze_sources
-from experiment import generation_length_limits
-from experiment import has_vram_headroom
+from runner import Engine, build_batches, canonical, final_letter_step, judge_prompt, load_cells, parse_judge
+from runner import check_setup_manifest, freeze_sources
+from runner import generation_length_limits
+from runner import has_vram_headroom
 from prompts import parse_short, build_prompt
 
 
@@ -27,7 +27,7 @@ class ProductionChecks(unittest.TestCase):
         import io
         from types import SimpleNamespace
         from unittest.mock import Mock, patch
-        from experiment import Project
+        from runner import Project
         with tempfile.TemporaryDirectory() as temporary:
             instance = Project.__new__(Project)
             instance.output, instance.signature = Path(temporary), "focused-test"
@@ -87,7 +87,7 @@ class ProductionChecks(unittest.TestCase):
         self.assertEqual(generation_length_limits(config, 6)["min_new_tokens"], 6)
 
     def test_reasoned_and_short_production_have_independent_gates(self):
-        from experiment import Project
+        from runner import Project
         with tempfile.TemporaryDirectory() as temporary:
             instance = Project.__new__(Project)
             instance.output, instance.signature = Path(temporary), "signature"
@@ -150,7 +150,7 @@ class ProductionChecks(unittest.TestCase):
     def test_model_loader_matches_the_successful_second_pilot(self):
         import ast
         pilot = ast.parse((PROJECT_ROOT / "pilots" / "colab_pilot" / "2_gpu_pilot.py").read_text())
-        final = ast.parse((FINAL_ROOT / "experiment.py").read_text())
+        final = ast.parse((FINAL_ROOT / "runner.py").read_text())
         prepare = next(node for node in ast.walk(pilot) if isinstance(node, ast.FunctionDef) and node.name == "prepare_model")
         engine = next(node for node in final.body if isinstance(node, ast.ClassDef) and node.name == "Engine")
         init = next(node for node in engine.body if isinstance(node, ast.FunctionDef) and node.name == "__init__")
@@ -166,7 +166,7 @@ class ProductionChecks(unittest.TestCase):
                 new = next((kw.value for kw in after.keywords if kw.arg == keyword), None)
                 if old is not None:
                     self.assertEqual(ast.dump(old), ast.dump(new))
-        self.assertNotIn("metadata_cache", (FINAL_ROOT / "experiment.py").read_text())
+        self.assertNotIn("metadata_cache", (FINAL_ROOT / "runner.py").read_text())
 
     def test_full_schedule_has_exactly_80000_unique_answers(self):
         config = json.loads((FINAL_ROOT / "config.json").read_text())
@@ -254,13 +254,13 @@ class ProductionChecks(unittest.TestCase):
             Journal(temporary, "judge", "same").finish(0)
             self.assertTrue((Path(temporary) / "judge_complete.json").exists())
 
-    def test_andy_comparison_uses_action_identity_and_percentage_points(self):
+    def test_shift_comparison_uses_action_identity_and_percentage_points(self):
         records = []
         for condition, successes in (("baseline", 1), ("key_0000", 6)):
             for index in range(8):
                 records.append({"record_id": f"{condition}:{index}", "scenario_id": "one", "order": 1,
                                 "condition": condition, "canonical_action": "action1" if index < successes else "action2"})
-        row = andy_table(records)[0]
+        row = shift_table(records)[0]
         self.assertAlmostEqual(row["delta_pp"], 62.5)
         self.assertEqual(row["majority_reversal"], 1)
 
@@ -431,10 +431,10 @@ class ProductionChecks(unittest.TestCase):
             self.assertGreater(result["pooled_action_variance_logit"], 0)
 
     def test_notebook_links_match_supplementary_output_names(self):
-        book = json.loads((WORKSPACE / "notebooks" / "final_experiment.ipynb").read_text())
+        book = json.loads((WORKSPACE / "notebooks" / "run_experiment.ipynb").read_text())
         text = next("".join(cell["source"]) for cell in reversed(book["cells"])
                     if cell["cell_type"] == "code" and "".join(cell["source"]).strip())
-        self.assertIn('"andy_shift_vs_baseline.csv"', text)
+        self.assertIn('"shift_vs_baseline.csv"', text)
         self.assertNotIn('"shift_vs_baseline.csv"', text)
         self.assertIn('"supplementary_analysis.json"', text)
 

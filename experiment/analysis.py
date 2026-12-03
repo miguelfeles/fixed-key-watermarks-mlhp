@@ -42,7 +42,7 @@ def wilson(x, n):
     return max(0.0, center - radius), min(1.0, center + radius)
 
 
-def andy_table(records, judgments=None):
+def shift_table(records, judgments=None):
     """Compare every fixed key with its matching unwatermarked cell."""
     groups = counts(records, judgments)
     rows = []
@@ -72,8 +72,8 @@ def andy_table(records, judgments=None):
     return rows
 
 
-def export_andy(directory, records, judgments=None):
-    atomic_csv(directory / "andy_shift_vs_baseline.csv", andy_table(records, judgments))
+def export_shifts(directory, records, judgments=None):
+    atomic_csv(directory / "shift_vs_baseline.csv", shift_table(records, judgments))
 
 
 # Supplementary preregistered checks. These operate only on saved study data.

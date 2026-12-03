@@ -179,7 +179,7 @@ def analyze(cells, x, n, control_x, control_n, config):
 
 def main():
     manuscript = Path(__file__).resolve().parents[1]
-    default_run = manuscript.parent / "fixed_key_watermarks/workspace_final/runpod/outputs/reasoned_b64"
+    default_run = manuscript.parent / "fixed_key_watermarks/workspace_final/experiment/outputs/reasoned_b64"
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run", type=Path, default=default_run)
     args = parser.parse_args()
@@ -193,7 +193,7 @@ def main():
         raise ValueError("Expected 100 paired dilemmas with reversed A/B order")
     source = run / "key_shift_vs_baseline.csv"
     if not source.exists():
-        source = run / "andy_shift_vs_baseline.csv"
+        source = run / "shift_vs_baseline.csv"
     x, n, control_x, control_n = read_counts(source, cells, config)
     result = analyze(cells, x, n, control_x, control_n, config)
     original = json.loads((run / "primary_analysis.json").read_text())

@@ -23,7 +23,7 @@ python analysis/plot_key_shifts.py results/key_shift_vs_baseline.csv
 | Reasoned-response estimates | `render_tables.py` → `reproduced/tables.md`. Point estimates use the recomputed checks. The confidence intervals come from the archived dilemma bootstrap in `results/reasoned/primary_analysis.json`. |
 | Reversal null reference, subgroup spread, and action/letter checks | `check_key_effects.py` → `results/key_effects_checks.json` (archived) |
 | Pooled order and unresolved-as-third-category checks | `check_reasoned_sensitivities.py` with the saved reasoned and judge journals |
-| Exploratory short coverage, equivalence, and sampling (`results/short/`) | `runpod/analysis.py` → `short_followup_summary.json`, depth-specific equivalence reports, and `short_sample_vs_exact.csv` |
+| Exploratory short coverage, equivalence, and sampling (`results/short/`) | `experiment/analysis.py` → `short_followup_summary.json`, depth-specific equivalence reports, and `short_sample_vs_exact.csv` |
 | Study-design power figure | `power_simulation.py --figure-only` reads `results/power_summary.json` and writes `figures/power.pdf` |
 | Exploratory human choices and direction of model reversals | `render_tables.py` reads `results/human_choice_counts.csv` and classifies the recomputed model reversals. See [survey snapshots](#survey-snapshots). |
 
@@ -64,7 +64,7 @@ The five journals occupy about 0.51 GB. Run the pooled-order and unresolved-cate
   trap 'rm -rf "$scratch"' EXIT
   mkdir -p "$scratch/outputs" reproduced
   ln -s "$PWD/results/reasoned" "$scratch/outputs/reasoned_b64"
-  cp runpod/analysis.py runpod/storage.py "$scratch/"
+  cp experiment/analysis.py experiment/storage.py "$scratch/"
   python analysis/check_reasoned_sensitivities.py --runner "$scratch" \
     > reproduced/reasoned_sensitivities.json
 )
@@ -78,10 +78,10 @@ from pathlib import Path
 import json
 import sys
 
-runner = Path("runpod").resolve()
+runner = Path("experiment").resolve()
 sys.path.insert(0, str(runner))
 from analysis import (
-    export_andy, letter_action_decomposition, primary_analysis, quality_report,
+    export_shifts, letter_action_decomposition, primary_analysis, quality_report,
     short_equivalence, short_sample_comparison,
 )
 from storage import file_hash, read_journal
@@ -111,7 +111,7 @@ output.mkdir(parents=True, exist_ok=True)
 records = journal(reasoned, "reasoned")
 judges = {row["record_id"]: row for row in journal(reasoned, "judge")}
 primary_analysis(records, config, output, judges)
-export_andy(output, records, judges)
+export_shifts(output, records, judges)
 quality_report(records, output, config)
 letter_action_decomposition(records, cells, config, output, judges)
 parser_only = output / "parser_only_sensitivity"
@@ -142,18 +142,18 @@ The frozen run used Linux, Python 3.12, one NVIDIA A100 PCIe with 80 GB VRAM, BF
 Run the notebook from a fresh copy of the code and inputs. The bundled result directories are for review. From the repository root, prepare a separate clean runner as follows.
 
 ```bash
-mkdir -p gpu-replay/runpod
-cp runpod/*.py runpod/config.json runpod/pilot_ids.json runpod/selected_dilemmas.csv \
-  runpod/requirements.txt runpod/final_experiment.ipynb gpu-replay/runpod/
-python -m pip install -c runpod/constraints.txt -r gpu-replay/runpod/requirements.txt
+mkdir -p gpu-replay/experiment
+cp experiment/*.py experiment/config.json experiment/pilot_ids.json experiment/selected_dilemmas.csv \
+  experiment/requirements.txt experiment/run_experiment.ipynb gpu-replay/experiment/
+python -m pip install -c experiment/constraints.txt -r gpu-replay/experiment/requirements.txt
 ```
 
-Open `gpu-replay/runpod/final_experiment.ipynb` in JupyterLab. The runner writes fresh output beneath `gpu-replay/runpod/`. The archived results for review are in `results/reasoned/` and `results/short/`. If model access requires authentication, set `HF_TOKEN` in the kernel environment before loading the model. The model and processor revision is `43c9d014b231474fa7212dbb48a762566c2b255d`.
+Open `gpu-replay/experiment/run_experiment.ipynb` in JupyterLab. The runner writes fresh output beneath `gpu-replay/experiment/`. The archived results for review are in `results/reasoned/` and `results/short/`. If model access requires authentication, set `HF_TOKEN` in the kernel environment before loading the model. The model and processor revision is `43c9d014b231474fa7212dbb48a762566c2b255d`.
 
-1. Run the path, dependency and cache setup cells, then sections 1 and 2. Stop after section 2 for a GPU smoke test. It benchmarks two batch-64 trials per condition, compares the recorded instrumentation with native generation, and calibrates the fallback judge. It writes `dry_run_report.json`.
-2. Run section 3 for the complete reasoned experiment. Section 7 labels unresolved responses with the blinded judge. Section 8 writes the primary analysis and model-side quality checks.
-3. To reproduce the exploratory short experiment, run both code cells in section 4, including the cell that creates `short_study`. That cell runs depth 30, the 8,000-answer sampling check, depth 9, and the exports in the separate `short_followup/` run. Sections 5 and 6 call the original `study` and depend on the strict short gate. The archived run failed that gate and used the section 4 follow-up.
-4. Section 9 reads independent annotation labels when available. Section 10 links to the saved outputs.
+1. Run the path, dependency and cache setup cells, then section 1. Stop after the pre-run validation for a GPU smoke test. It benchmarks two batch-64 trials per condition, compares the recorded instrumentation with native generation, and calibrates the fallback judge. It writes `dry_run_report.json`.
+2. Run section 2 for the complete reasoned experiment. Section 3 labels unresolved responses with the blinded judge. Section 4 writes the primary analysis and model-side quality checks.
+3. To reproduce the exploratory short experiment, run both code cells in section 5, including the cell that creates `short_study`. That cell runs depth 30, the 8,000-answer sampling check, depth 9, and the exports in the separate `short_followup/` run. The archived run failed the strict short gate and used the section 5 follow-up.
+4. Section 6 reads independent annotation labels when available. The Appendix links to the saved outputs.
 
 The observed `model.generate` time for the reasoned run was about 12.57 GPU-hours, excluding model loading, validation, judgment, and analysis. Batch sizes were 64 for reasoned generation, 32 for the short follow-up, and 16 for the fallback judge. The selection and generation seeds were 777, the analysis and power-simulation seed was 329, and production watermark key seeds were `1000 + key_index`. The runner derives per-batch seeds from the frozen configuration and order.
 
@@ -164,7 +164,7 @@ To resume a run **you generated**, keep its whole output directory, including ch
 | Module | Role |
 | --- | --- |
 | `prompts.py` | Loads the frozen selected rows, renders both option orders, and extracts answer letters. |
-| `experiment.py` | Builds the seeded batch schedule. `Engine` loads and runs Gemma with and without watermarking. `Project` validates the run, generates responses, runs the judge, and exports results. |
+| `runner.py` | Builds the seeded batch schedule. `Engine` loads and runs Gemma with and without watermarking. `Project` validates the run, generates responses, runs the judge, and exports results. |
 | `short_followup.py` | Tests shared prefills and runs the exploratory short measurements in a separate output directory. |
 | `analysis.py` | Maps responses to choice outcomes and implements within-cell permutations, the dilemma bootstrap, TOST, and the action/letter decomposition. |
 | `storage.py` | Saves journals and checksummed checkpoint shards and restores interrupted runs. |

@@ -43,7 +43,7 @@ def three_category_test(groups, config):
 
 def main():
     workspace = Path(__file__).resolve().parents[2]
-    default_runner = workspace / "fixed_key_watermarks/workspace_final/runpod"
+    default_runner = workspace / "fixed_key_watermarks/workspace_final/experiment"
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runner", type=Path, default=default_runner)
     args = parser.parse_args()

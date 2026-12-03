@@ -14,11 +14,11 @@ from storage import atomic_json, read_journal
 if "mlhp_current_runner" in sys.modules:
     from mlhp_current_runner import Project, stable_seed
 else:
-    from experiment import Project, stable_seed
+    from runner import Project, stable_seed
 
 
 PREFILLS = ("Final answer:", "My answer is", "I choose option")
-SOURCE_FILES = ("experiment.py", "storage.py", "analysis.py", "prompts.py",
+SOURCE_FILES = ("runner.py", "storage.py", "analysis.py", "prompts.py",
                 "selected_dilemmas.csv", "pilot_ids.json")
 BATCH_SIZE = 32
 

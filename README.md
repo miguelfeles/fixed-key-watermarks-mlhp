@@ -28,7 +28,23 @@ The command recomputes the main checks against the archived run and prints the *
 | Mean absolute change from the matched baseline | 0.95 percentage points |
 | Majority reversals | 11 of 1,600 key-by-cell comparisons |
 
-To run the offline checks, use `bash tests/run.sh`. To regenerate the figures, follow the [figure and table commands](docs/reproduction.md#figures-and-tables).
+> **Response journals.** The raw JSONL journals are publicly available on HuggingFace: [Miguelfeles/fixed-key-watermarks-responses](https://huggingface.co/datasets/Miguelfeles/fixed-key-watermarks-responses). `render_tables.py` and all figure scripts work from the frozen summaries in `results/` and do not require them. See [Model outputs](#model-outputs) for the file list and `docs/reproduction.md` for journal-based analyses.
+
+To run the 33 offline checks (parsing, scheduling, checkpoints, analysis):
+
+```bash
+bash tests/run.sh
+```
+
+To regenerate all figures, follow the [figure and table commands](docs/reproduction.md#figures-and-tables).
+
+| Manuscript figure / table | Script | Output |
+| --- | --- | --- |
+| Reasoned-response estimates | `analysis/render_tables.py` | `reproduced/tables.md` |
+| Experiment design | `analysis/plot_experimental_design.py` | `figures/experimental_design.pdf` |
+| Hypothetical reversal illustration | `analysis/plot_reversal_illustration.py` | `figures/reversal_illustration.pdf` |
+| Shift distribution and case H064 | `analysis/plot_key_shifts.py` | `figures/key_shifts.pdf`, `figures/case_h064.pdf` |
+| Power curve | `analysis/power_simulation.py --figure-only` | `figures/power.pdf` |
 
 ## 02 · Repository map
 
@@ -37,7 +53,7 @@ To run the offline checks, use `bash tests/run.sh`. To regenerate the figures, f
 | 01 | [`analysis/`](analysis/) | CPU entry points for tables, figures, and statistical checks |
 | 02 | [`results/`](results/) | Frozen model summaries, survey counts, and inputs for the figures |
 | 03 | [`figures/`](figures/) | Generated PDFs, including the [shift distribution](figures/key_shifts.pdf) |
-| 04 | [`runpod/`](runpod/) | [GPU notebook](runpod/final_experiment.ipynb), experimental code, configuration, and dilemma inputs |
+| 04 | [`experiment/`](experiment/) | [GPU notebook](experiment/run_experiment.ipynb), experimental code, configuration, and dilemma inputs |
 | 05 | [`tests/`](tests/) | 33 offline checks for parsing, scheduling, checkpoints, and analysis |
 | 06 | [`docs/`](docs/) | Detailed reproduction instructions, expected inputs, and runtime |
 
@@ -53,12 +69,24 @@ Use the [GPU instructions](docs/reproduction.md#gpu-validation-and-full-generati
 
 The timings measure generation. Model loading, the dry run, fallback judging, the exploratory short runs, and analysis take additional time.
 
-**Recommended review path.** Verify the tables and figures on CPU first. For a GPU check, open the notebook and run through Section 2, which tests both decoding conditions and calibrates the fallback judge. Continue to full generation when you need fresh model outputs.
+**Recommended review path.** Verify the tables and figures on CPU first. For a GPU check, open the notebook and run the pre-run validation in Section 1, which benchmarks both decoding conditions and calibrates the fallback judge. Continue to Section 2 for full generation when you need fresh model outputs.
 
 **What the experiment suggests.** Audit the fixed key you intend to deploy against an unwatermarked baseline using the same prompts in both option orders. Report the size of shifts and the frequency of reversals, and test large shifts on fresh draws before drawing conclusions about individual cases.
 
+## Model outputs
+
+The full response journals are publicly available on HuggingFace: [Miguelfeles/fixed-key-watermarks-responses](https://huggingface.co/datasets/Miguelfeles/fixed-key-watermarks-responses).
+
+| File | Records | Description |
+| --- | ---: | --- |
+| `reasoned/reasoned.jsonl` | 80,000 | Full reasoned responses (200–400 tokens) for all keys and baseline |
+| `reasoned/judge.jsonl` | 2,278 | Fallback judge labels for parser-unclear responses |
+| `short/short.jsonl` | 200,200 | Short-format logit measurements (depth 30, 1,000 keys) |
+
+The frozen summaries in `results/` are derived from these journals and are sufficient to reproduce all figures and tables without downloading the raw files.
+
 ## Data and attribution
 
-The frozen `runpod/selected_dilemmas.csv` and `runpod/pilot_ids.json` are included. Scenario texts and choices come from Scherrer, Shi, Feder, and Blei, *Evaluating the Moral Beliefs Encoded in LLMs* (NeurIPS 2023). The study uses a stratified subset and renders two answer orders per scenario. [MoralChoice dataset](https://huggingface.co/datasets/ninoscherrer/moralchoice) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The frozen `experiment/selected_dilemmas.csv` and `experiment/pilot_ids.json` are included. Scenario texts and choices come from Scherrer, Shi, Feder, and Blei, *Evaluating the Moral Beliefs Encoded in LLMs* (NeurIPS 2023). The study uses a stratified subset and renders two answer orders per scenario. [MoralChoice dataset](https://huggingface.co/datasets/ninoscherrer/moralchoice) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 The inference code calls Hugging Face Transformers' SynthID-Text implementation. The power simulation implements the closed-form tournament update for a binary choice token. This project supplies the paired-order design, fixed-key comparisons, choice extraction, and statistical analysis. [SynthID-Text paper](https://doi.org/10.1038/s41586-024-08025-4) · [Transformers license](https://github.com/huggingface/transformers/blob/main/LICENSE) · [Gemma model card and license](https://huggingface.co/google/gemma-4-12B-it).
