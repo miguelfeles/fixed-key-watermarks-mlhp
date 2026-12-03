@@ -5,26 +5,47 @@
 Run these commands from the repository root after activating the CPU environment from the [README](../README.md).
 
 ```bash
+mkdir -p reproduced
+python analysis/render_tables.py > reproduced/tables.md
+
 export MPLBACKEND=Agg
 python analysis/plot_experimental_design.py
 python analysis/plot_reversal_illustration.py
 python analysis/plot_key_shifts.py results/key_shift_vs_baseline.csv
-python analysis/power_simulation.py --figure-only
 ```
 
 | Manuscript item | Script or saved source |
 | --- | --- |
+| Comparison, quantity, and reference for the three reasoned estimands | [Method definitions](#reasoned-estimands) |
 | Reasoned experiment design | `plot_experimental_design.py` → `figures/experimental_design.pdf` |
 | Hypothetical majority reversal | `plot_reversal_illustration.py` → `figures/reversal_illustration.pdf` |
 | Exam-question case and distribution of matched shifts | `plot_key_shifts.py` → `figures/case_h064.pdf` and `figures/key_shifts.pdf` |
-| Reasoned estimates and coverage (`results/reasoned/`) | `runpod/analysis.py` → `primary_analysis.json`, `generation_quality.csv`, and `reasoned_letter_action_summary.json` |
+| Reasoned-response estimates | `render_tables.py` → `reproduced/tables.md`. Point estimates use the recomputed checks. The confidence intervals come from the archived dilemma bootstrap in `results/reasoned/primary_analysis.json`. |
 | Reversal null reference, subgroup spread, and action/letter checks | `check_key_effects.py` → `results/key_effects_checks.json` (archived) |
 | Pooled order and unresolved-as-third-category checks | `check_reasoned_sensitivities.py` with the saved reasoned and judge journals |
 | Exploratory short coverage, equivalence, and sampling (`results/short/`) | `runpod/analysis.py` → `short_followup_summary.json`, depth-specific equivalence reports, and `short_sample_vs_exact.csv` |
 | Study-design power figure | `power_simulation.py --figure-only` reads `results/power_summary.json` and writes `figures/power.pdf` |
-| Interim human choice counts and direction of reversals | Manuscript survey table. Participant-level inputs and the survey-analysis workflow are unavailable in this package |
+| Exploratory human choices and direction of model reversals | `render_tables.py` reads `results/human_choice_counts.csv` and classifies the recomputed model reversals. See [survey snapshots](#survey-snapshots). |
 
 To rerun the power simulation, use `python analysis/power_simulation.py` (about 1–3 minutes, as estimated by the script). Its `--quick` mode is a small smoke test. Both modes replace the saved power summary and power figure in the working copy. `--figure-only` rebuilds the figure from the archived summary.
+
+### Reasoned estimands
+
+| Comparison | Quantity | Reference |
+| --- | --- | --- |
+| Variation across keys | Pooled normalized spread in the action recommendation rate | Permute action labels among the eight keys within each dilemma-by-order cell |
+| Shift from baseline | Signed difference in recommendation rate, in percentage points | Unwatermarked outputs for the same dilemma and order |
+| Majority reversal | Share of key-by-cell comparisons in which the majority recommendation switches | Permute action labels among all eight keys and the unwatermarked condition within each cell |
+
+### Survey snapshots
+
+The default November 30 snapshot contains 17 choices per common dilemma and matches the interim table in the manuscript draft. The December 2 snapshot contains 62 choices per common dilemma. It yields nine of 11 model reversals toward the observed majority, one away, and one with a tied human vote.
+
+```bash
+python analysis/render_tables.py --survey-cutoff 2026-12-02
+```
+
+The CSV stores aggregate action counts from the four common dilemmas. It provides the input for the table and reversal classifications. Recomputing counts from individual submissions would require the survey export and its screening record.
 
 ## Analysis from saved response journals
 
