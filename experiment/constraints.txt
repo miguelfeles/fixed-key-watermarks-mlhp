@@ -1,6 +1,6 @@
 # Version constraints for the GPU environment (pip install -c constraints.txt).
-# These are the exact versions recorded by the GPU manifest and notebook during the original run.
-# They pin the full dependency tree, including torch, so the analysis environment is reproducible.
+# Pin the study's GPU packages, including the versions recorded by its run manifest.
+# Remaining transitive packages are provided by the RunPod base image or resolved by pip.
 # Start from the RunPod image with CUDA-enabled PyTorch already installed (see docs/reproduction.md).
 torch==2.8.0+cu129
 transformers==5.24.1

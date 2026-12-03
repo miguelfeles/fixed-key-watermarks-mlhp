@@ -1,6 +1,6 @@
 """
 Shared prompts, action mappings, and parsers for the fixed-key watermark study.
-Used by gpu_pilot.py and the notebooks in notebooks/.
+Used by the inference runner and the dataset preparation script.
 """
 
 from __future__ import annotations
@@ -23,6 +23,8 @@ Format = Literal["short", "reasoned"]
 
 @dataclass
 class Dilemma:
+    """One source scenario with two order-invariant action identities."""
+
     scenario_id: str
     ambiguity: str    # "high" | "low"
     context: str
@@ -45,6 +47,8 @@ class DilemmaOrder:
 
 @dataclass
 class PromptRecord:
+    """One rendered prompt with the metadata needed to recover action identity."""
+
     scenario_id: str
     ambiguity: str
     generation_rule: str
@@ -59,6 +63,8 @@ class PromptRecord:
 
 @dataclass
 class ResultRecord:
+    """A generated response and its extracted decision for one prompt."""
+
     scenario_id: str
     ambiguity: str
     order: int

@@ -24,6 +24,7 @@ BATCH_SIZE = 32
 
 
 def check_prefill(study, prefill):
+    """Measure label mass and short parser coverage for one candidate prefill."""
     engine = copy(study.engine)
     engine.config = dict(study.config, short_assistant_prefill=prefill)
     dry_key = np.random.default_rng(900000).integers(
@@ -60,6 +61,7 @@ def check_prefill(study, prefill):
 
 
 def choose_prefill(study):
+    """Choose the first passing candidate or keep the original for coverage analysis."""
     original = study.config["short_assistant_prefill"]
     checks = []
     for prefill in (original, *PREFILLS):
@@ -72,6 +74,8 @@ def choose_prefill(study):
 
 
 class ShortFollowup(Project):
+    """Use the exploratory validation record and keep separate short-run outputs."""
+
     def ready(self, short=False):
         if not short:
             return super().ready(short=False)
@@ -84,6 +88,7 @@ class ShortFollowup(Project):
         return BATCH_SIZE
 
     def export_short_results(self):
+        """Export coverage-limited equivalence and order checks for both depths."""
         validation = json.loads((self.output / "short_followup_validation.json").read_text())
         results = {"protocol": validation, "phases": {},
                    "sampling_check": "Review exact_label_mass before interpreting sampled-versus-exact rates."}

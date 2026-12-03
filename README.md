@@ -1,4 +1,4 @@
-# Fixed Watermark Keys and Moral Recommendations
+# Do Fixed Watermark Keys Change AI Recommendations in Moral Dilemmas?
 
 **Stanford CS329H · Machine Learning from Human Preferences · Miguel Feles**
 
@@ -8,18 +8,22 @@ Does a fixed SynthID-Text key change which action Gemma recommends? This study c
 
 ## 01 · Quick start on CPU
 
-Start here to review the paper's numerical results. A laptop with **Python 3.11** can render the tables from the bundled data without downloading the model, installing CUDA, or accessing the original response journals.
+From a terminal with **Python 3.11**, clone the repository and run the CPU quickstart. It takes about a minute on a laptop after dependencies are installed and uses the bundled counts.
 
 ```bash
+git clone https://github.com/miguelfeles/fixed-key-watermarks-mlhp.git
+cd fixed-key-watermarks-mlhp
 python3.11 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
+python -m pip check
 
 mkdir -p reproduced
-python analysis/render_tables.py | tee reproduced/tables.md
+python analysis/render_tables.py > reproduced/tables.md
+cat reproduced/tables.md
 ```
 
-The command recomputes the main checks against the archived run and prints the **reasoned-response estimates** and **exploratory human-choice table**. It uses the November 30 survey snapshot from the manuscript draft. Pass `--survey-cutoff 2026-12-02` to display the later 62-response snapshot. Both snapshots contain aggregated counts.
+The script generates **Tables 1–3**, including the reasoned-response estimates with recomputed bootstrap intervals and the interim human-choice table at the November 30 cutoff used by the manuscript. Pass `--survey-cutoff 2026-12-02` for the later 62-response aggregate snapshot.
 
 | Check | Expected result |
 | --- | ---: |
@@ -28,7 +32,7 @@ The command recomputes the main checks against the archived run and prints the *
 | Mean absolute change from the matched baseline | 0.95 percentage points |
 | Majority reversals | 11 of 1,600 key-by-cell comparisons |
 
-> **Response journals.** The raw JSONL journals are publicly available on HuggingFace: [Miguelfeles/fixed-key-watermarks-responses](https://huggingface.co/datasets/Miguelfeles/fixed-key-watermarks-responses). `render_tables.py` and all figure scripts work from the frozen summaries in `results/` and do not require them. See [Model outputs](#model-outputs) for the file list and `docs/reproduction.md` for journal-based analyses.
+The tables and figures use the frozen inputs in [results/](results/). Use the [journal replay](docs/reproduction.md#analysis-from-saved-response-journals) to recompute the analysis from the original model responses.
 
 To run the 33 offline checks (parsing, scheduling, checkpoints, analysis):
 
@@ -40,11 +44,11 @@ To regenerate all figures, follow the [figure and table commands](docs/reproduct
 
 | Manuscript figure / table | Script | Output |
 | --- | --- | --- |
-| Reasoned-response estimates | `analysis/render_tables.py` | `reproduced/tables.md` |
-| Experiment design | `analysis/plot_experimental_design.py` | `figures/experimental_design.pdf` |
-| Hypothetical reversal illustration | `analysis/plot_reversal_illustration.py` | `figures/reversal_illustration.pdf` |
-| Shift distribution and case H064 | `analysis/plot_key_shifts.py` | `figures/key_shifts.pdf`, `figures/case_h064.pdf` |
-| Power curve | `analysis/power_simulation.py --figure-only` | `figures/power.pdf` |
+| Tables 1–3 | analysis/render_tables.py | reproduced/tables.md |
+| Figure 1 · Experiment design | analysis/plot_experimental_design.py | experimental_design.pdf |
+| Figure 2 · Hypothetical reversal | analysis/plot_reversal_illustration.py | reversal_illustration.pdf |
+| Figures 3–4 · Exam case and matched shifts | analysis/plot_key_shifts.py | case_h064.pdf and key_shifts.pdf |
+| Supplementary power curve | analysis/power_simulation.py --figure-only | power.pdf |
 
 ## 02 · Repository map
 
@@ -75,18 +79,22 @@ The timings measure generation. Model loading, the dry run, fallback judging, th
 
 ## Model outputs
 
-The full response journals are publicly available on HuggingFace: [Miguelfeles/fixed-key-watermarks-responses](https://huggingface.co/datasets/Miguelfeles/fixed-key-watermarks-responses).
+See the [Hugging Face response dataset](https://huggingface.co/datasets/Miguelfeles/fixed-key-watermarks-responses/tree/main) and [journal replay instructions](docs/reproduction.md#analysis-from-saved-response-journals) for the original files and their checksums.
 
 | File | Records | Description |
 | --- | ---: | --- |
 | `reasoned/reasoned.jsonl` | 80,000 | Full reasoned responses (200–400 tokens) for all keys and baseline |
 | `reasoned/judge.jsonl` | 2,278 | Fallback judge labels for parser-unclear responses |
 | `short/short.jsonl` | 200,200 | Short-format logit measurements (depth 30, 1,000 keys) |
+| short/short_depth9.jsonl | 200,200 | Short-format logit measurements at depth 9 |
+| short/short_samples.jsonl | 8,000 | Sampled short answers on the pilot subset |
 
 The frozen summaries in `results/` are derived from these journals and are sufficient to reproduce all figures and tables without downloading the raw files.
 
 ## Data and attribution
 
-The frozen `experiment/selected_dilemmas.csv` and `experiment/pilot_ids.json` are included. Scenario texts and choices come from Scherrer, Shi, Feder, and Blei, *Evaluating the Moral Beliefs Encoded in LLMs* (NeurIPS 2023). The study uses a stratified subset and renders two answer orders per scenario. [MoralChoice dataset](https://huggingface.co/datasets/ninoscherrer/moralchoice) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The frozen dilemma selection and pilot IDs are included. Scenario texts and choices come from Scherrer, Shi, Feder, and Blei, *Evaluating the Moral Beliefs Encoded in LLMs* (NeurIPS 2023). The study uses a stratified subset and renders two answer orders per scenario. [Rebuild the selection](docs/reproduction.md#build-and-verify-the-moralchoice-input) · [MoralChoice dataset](https://huggingface.co/datasets/ninoscherrer/moralchoice) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 The inference code calls Hugging Face Transformers' SynthID-Text implementation. The power simulation implements the closed-form tournament update for a binary choice token. This project supplies the paired-order design, fixed-key comparisons, choice extraction, and statistical analysis. [SynthID-Text paper](https://doi.org/10.1038/s41586-024-08025-4) · [Transformers license](https://github.com/huggingface/transformers/blob/main/LICENSE) · [Gemma model card and license](https://huggingface.co/google/gemma-4-12B-it).
+
+The installed libraries carry their upstream license notices. See the license terms for [NumPy](https://numpy.org/doc/stable/license.html), [SciPy](https://scipy.org/scipylib/license.html), [Matplotlib](https://matplotlib.org/stable/project/license.html), [pandas](https://pandas.pydata.org/docs/getting_started/overview.html#license), and [PyTorch](https://github.com/pytorch/pytorch/blob/main/LICENSE).

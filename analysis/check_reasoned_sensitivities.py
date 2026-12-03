@@ -8,6 +8,7 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 
+ROOT = Path(__file__).resolve().parents[1]
 
 def three_category_test(groups, config):
     """Permute A1, A2 and unresolved labels within each dilemma/order."""
@@ -41,32 +42,39 @@ def three_category_test(groups, config):
     return {"pearson_statistic": observed, "permutation_p": p_value}
 
 
-def main():
-    workspace = Path(__file__).resolve().parents[2]
-    default_runner = workspace / "fixed_key_watermarks/workspace_final/experiment"
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--runner", type=Path, default=default_runner)
-    args = parser.parse_args()
-    sys.path.insert(0, str(args.runner.resolve()))
+def reasoned_sensitivities(records, judgments, config):
+    """Pool both orders and test unresolved outcomes as a third category."""
     from analysis import counts, primary_analysis
-
-    run = args.runner / "outputs/reasoned_b64"
-    config = json.loads((run / "manifest.json").read_text())["config"]
-    fields = ("record_id", "scenario_id", "order", "condition", "canonical_action", "parser_letter")
-    with (run / "reasoned.jsonl").open() as stream:
-        records = [{name: row[name] for name in fields} for row in map(json.loads, stream)]
-    with (run / "judge.jsonl").open() as stream:
-        judgments = {row["record_id"]: row for row in map(json.loads, stream)}
 
     pooled_config = dict(config, reasoned_repetitions=2 * config["reasoned_repetitions"],
                          baseline_repetitions=2 * config["baseline_repetitions"])
-    pooled_records = [dict(row, order=0) for row in records]
+    fields = ("record_id", "scenario_id", "condition", "canonical_action", "parser_letter")
+    pooled_records = [dict({name: row[name] for name in fields}, order=0) for row in records]
     with TemporaryDirectory() as temporary:
         pooled = primary_analysis(pooled_records, pooled_config, Path(temporary), judgments)
-    result = {
+    return {
         "pooled_orders": pooled,
         "unresolved_as_third_category": three_category_test(counts(records, judgments), config),
     }
+
+
+def main():
+    """Read and check the journals, then print the sensitivity estimates as JSON."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    archive = ROOT / "results" / "reasoned"
+    parser.add_argument("--run", type=Path, default=archive, help="Directory containing the reasoned and judge journals")
+    args = parser.parse_args()
+    sys.path.insert(0, str(ROOT / "experiment"))
+    # Keep the CLI independent of the other replay phases.
+    from replay_journals import load_journal, load_run
+
+    try:
+        config, _ = load_run(archive)
+        records = load_journal(archive, args.run, "reasoned")
+        judgments = {row["record_id"]: row for row in load_journal(archive, args.run, "judge")}
+        result = reasoned_sensitivities(records, judgments, config)
+    except (OSError, ValueError, KeyError, RuntimeError) as error:
+        parser.error(str(error))
     print(json.dumps(result, indent=2))
 
 

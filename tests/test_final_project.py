@@ -8,8 +8,7 @@ import unittest
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-WORKSPACE = PROJECT_ROOT / "fixed_key_watermarks" / "workspace_final"
-FINAL_ROOT = WORKSPACE / "runpod"
+FINAL_ROOT = PROJECT_ROOT / "experiment"
 sys.path.insert(0, str(FINAL_ROOT))
 from storage import Journal, read_journal
 from analysis import shift_table, annotation_pack, cohen_kappa, evaluate_annotations, short_sample_comparison
@@ -149,7 +148,7 @@ class ProductionChecks(unittest.TestCase):
 
     def test_model_loader_matches_the_successful_second_pilot(self):
         import ast
-        pilot = ast.parse((PROJECT_ROOT / "pilots" / "colab_pilot" / "2_gpu_pilot.py").read_text())
+        pilot = ast.parse((PROJECT_ROOT / "tests" / "fixtures" / "2_gpu_pilot.py").read_text())
         final = ast.parse((FINAL_ROOT / "runner.py").read_text())
         prepare = next(node for node in ast.walk(pilot) if isinstance(node, ast.FunctionDef) and node.name == "prepare_model")
         engine = next(node for node in final.body if isinstance(node, ast.ClassDef) and node.name == "Engine")
@@ -431,12 +430,17 @@ class ProductionChecks(unittest.TestCase):
             self.assertGreater(result["pooled_action_variance_logit"], 0)
 
     def test_notebook_links_match_supplementary_output_names(self):
-        book = json.loads((WORKSPACE / "notebooks" / "run_experiment.ipynb").read_text())
-        text = next("".join(cell["source"]) for cell in reversed(book["cells"])
-                    if cell["cell_type"] == "code" and "".join(cell["source"]).strip())
+        book = json.loads((FINAL_ROOT / "run_experiment.ipynb").read_text())
+        code = ["".join(cell["source"]) for cell in book["cells"] if cell["cell_type"] == "code"]
+        text = code[-1]
         self.assertIn('"shift_vs_baseline.csv"', text)
-        self.assertNotIn('"shift_vs_baseline.csv"', text)
+        self.assertNotIn('"andy_shift_vs_baseline.csv"', text)
         self.assertIn('"supplementary_analysis.json"', text)
+        phases = ["study.run_reasoned()", "study.judge_unclear()", "study.analyze(final=True)",
+                  "short_study = prepare_short_followup(study)"]
+        positions = [next(i for i, source in enumerate(code) if phase in source) for phase in phases]
+        self.assertEqual(positions, sorted(positions))
+        self.assertEqual(sum("validate_short_samples()" in source for source in code), 1)
 
 
 if __name__ == "__main__":

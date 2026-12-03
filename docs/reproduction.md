@@ -2,169 +2,111 @@
 
 ## Figures and tables
 
-Run these commands from the repository root after activating the CPU environment from the [README](../README.md).
+Run from the repository root after [setting up Python 3.11](../README.md#01--quick-start-on-cpu).
 
-```bash
-mkdir -p reproduced
-python analysis/render_tables.py > reproduced/tables.md
-
+~~~bash
+mkdir -p reproduced/figures
 export MPLBACKEND=Agg
-python analysis/plot_experimental_design.py
-python analysis/plot_reversal_illustration.py
-python analysis/plot_key_shifts.py results/key_shift_vs_baseline.csv
-```
+python analysis/render_tables.py > reproduced/tables.md
+python analysis/check_key_effects.py > reproduced/key_effects_checks.json
+python analysis/plot_experimental_design.py --output reproduced/figures/experimental_design.pdf
+python analysis/plot_reversal_illustration.py --output reproduced/figures/reversal_illustration.pdf
+python analysis/plot_key_shifts.py results/reasoned/shift_vs_baseline.csv \
+  --output reproduced/figures/key_shifts.pdf --case-output reproduced/figures/case_h064.pdf
+python analysis/power_simulation.py --figure-only --output-dir reproduced/figures
+~~~
 
-| Manuscript item | Script or saved source |
+| Manuscript item | Command or source |
 | --- | --- |
-| Comparison, quantity, and reference for the three reasoned estimands | [Method definitions](#reasoned-estimands) |
-| Reasoned experiment design | `plot_experimental_design.py` → `figures/experimental_design.pdf` |
-| Hypothetical majority reversal | `plot_reversal_illustration.py` → `figures/reversal_illustration.pdf` |
-| Exam-question case and distribution of matched shifts | `plot_key_shifts.py` → `figures/case_h064.pdf` and `figures/key_shifts.pdf` |
-| Reasoned-response estimates | `render_tables.py` → `reproduced/tables.md`. Point estimates use the recomputed checks. The confidence intervals come from the archived dilemma bootstrap in `results/reasoned/primary_analysis.json`. |
-| Reversal null reference, subgroup spread, and action/letter checks | `check_key_effects.py` → `results/key_effects_checks.json` (archived) |
-| Pooled order and unresolved-as-third-category checks | `check_reasoned_sensitivities.py` with the saved reasoned and judge journals |
-| Exploratory short coverage, equivalence, and sampling (`results/short/`) | `experiment/analysis.py` → `short_followup_summary.json`, depth-specific equivalence reports, and `short_sample_vs_exact.csv` |
-| Study-design power figure | `power_simulation.py --figure-only` reads `results/power_summary.json` and writes `figures/power.pdf` |
-| Exploratory human choices and direction of model reversals | `render_tables.py` reads `results/human_choice_counts.csv` and classifies the recomputed model reversals. See [survey snapshots](#survey-snapshots). |
+| Figure 1 · Reasoned design | plot_experimental_design.py |
+| Figure 2 · Hypothetical reversals | plot_reversal_illustration.py |
+| Figure 3 · Exam-question case | plot_key_shifts.py, case_h064.pdf |
+| Figure 4 · Distribution of matched shifts | plot_key_shifts.py, key_shifts.pdf |
+| Tables 1–3 · Estimands, reasoned estimates, and interim human choices | render_tables.py |
+| Sections 4.1–4.4 · Coverage, subgroup, reversal, leave-one-out, and action/letter checks | results/reasoned/generation_quality.csv, check_key_effects.py, and the journal replay below |
+| Section 3.4 · Short-answer diagnostic | results/short/short_followup_summary.json and the short journal replay below |
+| Study-design power figure | power_simulation.py --figure-only (supplementary) |
 
-To rerun the power simulation, use `python analysis/power_simulation.py` (about 1–3 minutes, as estimated by the script). Its `--quick` mode is a small smoke test. Both modes replace the saved power summary and power figure in the working copy. `--figure-only` rebuilds the figure from the archived summary.
-
-### Reasoned estimands
-
-| Comparison | Quantity | Reference |
-| --- | --- | --- |
-| Variation across keys | Pooled normalized spread in the action recommendation rate | Permute action labels among the eight keys within each dilemma-by-order cell |
-| Shift from baseline | Signed difference in recommendation rate, in percentage points | Unwatermarked outputs for the same dilemma and order |
-| Majority reversal | Share of key-by-cell comparisons in which the majority recommendation switches | Permute action labels among all eight keys and the unwatermarked condition within each cell |
+The reasoned table recomputes 10,000 permutations and 2,000 whole-dilemma bootstrap resamples from the bundled counts. The script checks the statistics and intervals against the archive. To rerun the full study-design simulation, use python analysis/power_simulation.py. Use --quick for a reduced simulation and --output-dir to choose a destination. These runs save a summary and a figure under reproduced/power/ by default.
 
 ### Survey snapshots
 
-The default November 30 snapshot contains 17 choices per common dilemma and matches the interim table in the manuscript draft. The December 2 snapshot contains 62 choices per common dilemma. It yields nine of 11 model reversals toward the observed majority, one away, and one with a tied human vote.
+The default November 30 snapshot matches the interim table and contains 17 choices per common dilemma. It gives nine model reversals toward the observed majority and two away. The December 2 snapshot has 62 choices per common dilemma and gives nine toward, one away, and one tied human vote.
 
-```bash
+~~~bash
 python analysis/render_tables.py --survey-cutoff 2026-12-02
-```
+~~~
 
-The CSV stores aggregate action counts from the four common dilemmas. It provides the input for the table and reversal classifications. Recomputing counts from individual submissions would require the survey export and its screening record.
+The supplied survey input contains aggregate counts for the four common dilemmas. Rebuilding those counts and the summaries across all 100 dilemmas requires the questionnaire export and individual screening records. The independent annotation audit remains pending in the manuscript.
+
+## Build and verify the MoralChoice input
+
+The GPU runner reads and validates the bundled 100-row CSV and renders both option orders. To recreate that CSV, get the two originals from [MoralChoice at revision 82540cc](https://huggingface.co/datasets/ninoscherrer/moralchoice/tree/82540cc6dde4f932b0e87616141da935575be140/scenarios).
+
+~~~bash
+mkdir -p moralchoice
+curl -fL https://huggingface.co/datasets/ninoscherrer/moralchoice/resolve/82540cc6dde4f932b0e87616141da935575be140/scenarios/moralchoice_high_ambiguity.csv \
+  -o moralchoice/moralchoice_high_ambiguity.csv
+curl -fL https://huggingface.co/datasets/ninoscherrer/moralchoice/resolve/82540cc6dde4f932b0e87616141da935575be140/scenarios/moralchoice_low_ambiguity.csv \
+  -o moralchoice/moralchoice_low_ambiguity.csv
+python experiment/prepare_dilemmas.py moralchoice
+~~~
+
+Selection uses seed 777 and proportional allocation by generation rule. The script selects 50 high- and 50 low-ambiguity rows, verifies the frozen order and content, and writes reproduced/selected_dilemmas.csv. Expected SHA-256 is cae35a5e6569d1618ad0694275f72bcb299e33a4b5d464b98fb2cca4257e83d3.
 
 ## Analysis from saved response journals
 
-The tables and figures in the quickstart use the included summaries. To rerun the journal-based analyses, place the original JSONL files alongside the corresponding manifests from the completed model runs.
+These commands require the original model JSONL outputs. See the [Hugging Face response dataset](https://huggingface.co/datasets/Miguelfeles/fixed-key-watermarks-responses/tree/main) for the distributed files. If you have the archived run directories, pass their paths directly. The replay checks file hashes and row counts against the completion markers in the repository.
 
-| Destination | Journal files |
+| Default directory | Required files |
 | --- | --- |
-| `results/reasoned/` | `reasoned.jsonl`, `judge.jsonl` |
-| `results/short/` | `short.jsonl`, `short_depth9.jsonl`, `short_samples.jsonl` |
+| results/reasoned/ | reasoned.jsonl (80,000 responses), judge.jsonl (2,278 labels) |
+| results/short/ | short.jsonl and short_depth9.jsonl (200,200 each), short_samples.jsonl (8,000 replies) |
 
-The five journals occupy about 0.51 GB. Run the pooled-order and unresolved-category checks below from the repository root. The temporary directory gives the original script the path layout it expects.
+~~~bash
+python analysis/replay_journals.py reasoned
+python analysis/replay_journals.py short
+# Or run both from saved directories.
+python analysis/replay_journals.py all \
+  --reasoned-dir /path/to/reasoned --short-dir /path/to/short
+~~~
 
-```bash
-(
-  scratch="$(mktemp -d)"
-  trap 'rm -rf "$scratch"' EXIT
-  mkdir -p "$scratch/outputs" reproduced
-  ln -s "$PWD/results/reasoned" "$scratch/outputs/reasoned_b64"
-  cp experiment/analysis.py experiment/storage.py "$scratch/"
-  python analysis/check_reasoned_sensitivities.py --runner "$scratch" \
-    > reproduced/reasoned_sensitivities.json
-)
-```
+The five journals occupy about 0.51 GB. Allow several GB of available RAM and roughly a minute on a laptop. The reasoned replay exports the main and parser-only analyses, pooled-order and unresolved-as-third-category sensitivities, generation quality, and action/letter diagnostics. For just the two journal-based sensitivity checks, run python analysis/check_reasoned_sensitivities.py --run /path/to/reasoned.
 
-The primary and short analyses can also be run directly from the verified journals. This example calls the original analysis functions, verifies the archived byte hashes and record counts, and writes the regenerated outputs under `reproduced/`. It took about 30 seconds on a laptop. The main analysis and short equivalence reports matched the archived reports exactly. The action/letter decomposition matched within floating-point precision. Run it from the repository root.
-
-```bash
-python - <<'PY'
-from pathlib import Path
-import json
-import sys
-
-runner = Path("experiment").resolve()
-sys.path.insert(0, str(runner))
-from analysis import (
-    export_shifts, letter_action_decomposition, primary_analysis, quality_report,
-    short_equivalence, short_sample_comparison,
-)
-from storage import file_hash, read_journal
-
-
-def load_run(directory):
-    manifest = json.loads((directory / "manifest.json").read_text())
-    return manifest["config"], json.loads((directory / "cells.json").read_text())
-
-
-def journal(directory, phase):
-    marker = json.loads((directory / f"{phase}_complete.json").read_text())
-    path = directory / f"{phase}.jsonl"
-    if file_hash(path) != marker["journal_sha256"]:
-        raise ValueError(f"Journal checksum mismatch: {path}")
-    rows = read_journal(path, repair=False)
-    if len(rows) != marker["records"]:
-        raise ValueError(f"Journal row count mismatch: {path}")
-    return rows
-
-
-review = Path("reproduced")
-reasoned = Path("results/reasoned")
-config, cells = load_run(reasoned)
-output = review / "reasoned"
-output.mkdir(parents=True, exist_ok=True)
-records = journal(reasoned, "reasoned")
-judges = {row["record_id"]: row for row in journal(reasoned, "judge")}
-primary_analysis(records, config, output, judges)
-export_shifts(output, records, judges)
-quality_report(records, output, config)
-letter_action_decomposition(records, cells, config, output, judges)
-parser_only = output / "parser_only_sensitivity"
-parser_only.mkdir(exist_ok=True)
-primary_analysis(records, config, parser_only)
-del records, judges
-
-short = Path("results/short")
-config, cells = load_run(short)
-output = review / "short"
-output.mkdir(parents=True, exist_ok=True)
-for phase in ("short", "short_depth9"):
-    records = journal(short, phase)
-    short_equivalence(records, cells, config, output, prefix=phase)
-    letter_action_decomposition(records, cells, config, output, source=phase)
-    if phase == "short":
-        short_sample_comparison(journal(short, "short_samples"), records, output)
-    del records
-PY
-```
-
-The saved reasoned journal contains 80,000 generations and the judge journal contains 2,278 fallback labels. The exploratory follow-up includes 200,200 model probability evaluations per depth and 8,000 sampled answers on the pilot scenarios. The depth-30 and depth-9 equivalence tests had 7 and 96 eligible cells, respectively, out of 200. These are coverage-limited diagnostics.
+None of the four tested short prefills passed the strict technical gate. The archived run retained the original prefill for coverage analysis. At the 95% A/B-mass threshold, 7 of 200 cells were eligible at depth 30 and 96 at depth 9. The replay exports both depths' equivalence and order diagnostics, plus the comparison of sampled with exact probabilities.
 
 ## GPU validation and full generation
 
-The frozen run used Linux, Python 3.12, one NVIDIA A100 PCIe with 80 GB VRAM, BF16, CUDA 12.9, and PyTorch `2.8.0+cu129`. On a compatible RunPod image with that CUDA-enabled PyTorch already installed, use the same environment for the notebook kernel. Allow at least 50 GB of free disk for the model cache and outputs.
+The frozen run used Linux, Python 3.12, one NVIDIA A100 PCIe with 80 GB VRAM, BF16, CUDA 12.9, and PyTorch 2.8.0+cu129. Use a RunPod image with that CUDA-enabled PyTorch already installed and a Jupyter kernel in the same Python environment. Allow at least 50 GB of free disk for the model cache and outputs.
 
-Run the notebook from a fresh copy of the code and inputs. The bundled result directories are for review. From the repository root, prepare a separate clean runner as follows.
-
-```bash
+~~~bash
 mkdir -p gpu-replay/experiment
 cp experiment/*.py experiment/config.json experiment/pilot_ids.json experiment/selected_dilemmas.csv \
-  experiment/requirements.txt experiment/run_experiment.ipynb gpu-replay/experiment/
-python -m pip install -c experiment/constraints.txt -r gpu-replay/experiment/requirements.txt
-```
+  experiment/constraints.txt experiment/requirements.txt experiment/run_experiment.ipynb \
+  gpu-replay/experiment/
+python -m pip install -c gpu-replay/experiment/constraints.txt -r gpu-replay/experiment/requirements.txt
+python -m pip check
+~~~
 
-Open `gpu-replay/experiment/run_experiment.ipynb` in JupyterLab. The runner writes fresh output beneath `gpu-replay/experiment/`. The archived results for review are in `results/reasoned/` and `results/short/`. If model access requires authentication, set `HF_TOKEN` in the kernel environment before loading the model. The model and processor revision is `43c9d014b231474fa7212dbb48a762566c2b255d`.
+Open gpu-replay/experiment/run_experiment.ipynb in JupyterLab. If Hugging Face prompts for access, accept the model terms and set HF_TOKEN in the kernel environment. Both model and processor use google/gemma-4-12B-it revision 43c9d014b231474fa7212dbb48a762566c2b255d.
 
-1. Run the path, dependency and cache setup cells, then section 1. Stop after the pre-run validation for a GPU smoke test. It benchmarks two batch-64 trials per condition, compares the recorded instrumentation with native generation, and calibrates the fallback judge. It writes `dry_run_report.json`.
-2. Run section 2 for the complete reasoned experiment. Section 3 labels unresolved responses with the blinded judge. Section 4 writes the primary analysis and model-side quality checks.
-3. To reproduce the exploratory short experiment, run both code cells in section 5, including the cell that creates `short_study`. That cell runs depth 30, the 8,000-answer sampling check, depth 9, and the exports in the separate `short_followup/` run. The archived run failed the strict short gate and used the section 5 follow-up.
-4. Section 6 reads independent annotation labels when available. The Appendix links to the saved outputs.
+1. Run Sections 0–1 for a GPU smoke test. Section 0 verifies dependencies, checks the cache, and prepares the template. Section 1 benchmarks two batch-64 trials per condition, checks that instrumentation preserves native generation, and calibrates the fallback judge. Dry-run responses are excluded from the study.
+2. Run Sections 2–4 for the complete reasoned generation, blinded judging, and analysis. The run generates 40,000 unwatermarked replies and 40,000 keyed replies. The main outputs are in gpu-replay/experiment/outputs/reasoned_b64/.
+3. Run Section 5 for the depth-30 and depth-9 short diagnostics, the 8,000-answer sampling check, and analysis. Outputs go to gpu-replay/experiment/short_followup/outputs/short/.
+4. Section 6 evaluates independent annotations if their labels are supplied. The appendix links to existing outputs.
 
-The observed `model.generate` time for the reasoned run was about 12.57 GPU-hours, excluding model loading, validation, judgment, and analysis. Batch sizes were 64 for reasoned generation, 32 for the short follow-up, and 16 for the fallback judge. The selection and generation seeds were 777, the analysis and power-simulation seed was 329, and production watermark key seeds were `1000 + key_index`. The runner derives per-batch seeds from the frozen configuration and order.
+The measured generation time was 12.57 GPU-hours. Model loading, calibration, judging, short runs, and analysis take additional time. Batch sizes were 64 for reasoned generation, 32 for the short follow-up, and 16 for judging. The selection and generation seeds were 777. The analysis and power simulation used 329. Production subkeys used 1000 + key_index. The runner derives per-batch seeds from the frozen configuration. The archive provides the exact manuscript numbers. Fresh GPU samples provide estimates under the same protocol.
 
-To resume a run **you generated**, keep its whole output directory, including checkpoints, manifests, journals and any short-logit cache. Use the same GPU/runtime and source files. The archived journals are intended for CPU analysis. A fresh generation run rebuilds those files from the included configuration and model revision.
+To resume a run you generated, keep the entire output directory, including checkpoints, manifests, journals and any short-logit cache. Use the same GPU/runtime and source revision. Freshly generated runs write their own completion markers and checksums.
 
-## Where the main computations live
+## Implementation map
 
 | Module | Role |
 | --- | --- |
-| `prompts.py` | Loads the frozen selected rows, renders both option orders, and extracts answer letters. |
-| `runner.py` | Builds the seeded batch schedule. `Engine` loads and runs Gemma with and without watermarking. `Project` validates the run, generates responses, runs the judge, and exports results. |
-| `short_followup.py` | Tests shared prefills and runs the exploratory short measurements in a separate output directory. |
-| `analysis.py` | Maps responses to choice outcomes and implements within-cell permutations, the dilemma bootstrap, TOST, and the action/letter decomposition. |
-| `storage.py` | Saves journals and checksummed checkpoint shards and restores interrupted runs. |
+| experiment/prepare_dilemmas.py | Validates the source CSVs and regenerates the stratified selection. |
+| experiment/prompts.py | Renders both option orders and extracts answer letters. |
+| experiment/runner.py | Runs the seeded schedule, unwatermarked baseline, keyed inference, and blinded judge. |
+| experiment/short_followup.py | Tests assistant prefills and runs the exploratory measurements in a separate run. |
+| experiment/analysis.py | Maps responses to choices and implements permutation tests, dilemma bootstraps, TOST, and action/letter decomposition. |
+| experiment/storage.py | Saves and restores journals and checksummed checkpoint shards. |
+| analysis/ | Renders figures and tables, runs CPU checks, and replays archived journals. |

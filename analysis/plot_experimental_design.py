@@ -1,5 +1,6 @@
 """Draw the reasoned experiment as a vector flow diagram."""
 
+import argparse
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -15,6 +16,11 @@ GRAY = ("#F3F6F9", "#8599AE", INK, BODY)
 
 
 def main():
+    """Render Figure 1 as a PDF."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    default_output = Path(__file__).resolve().parents[1] / "figures" / "experimental_design.pdf"
+    parser.add_argument("--output", type=Path, default=default_output)
+    args = parser.parse_args()
     figure, ax = plt.subplots(figsize=(6, 3.66))
     figure.subplots_adjust(left=0, right=1, bottom=0, top=1)
     ax.set(xlim=(0, 600), ylim=(0, 389))
@@ -72,8 +78,8 @@ def main():
     join(133.5, 115.5)
     split(72.5, 54.5)
 
-    output = Path(__file__).resolve().parents[1] / "figures" / "experimental_design.pdf"
-    figure.savefig(output, format="pdf", facecolor="white")
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    figure.savefig(args.output, format="pdf", facecolor="white")
     plt.close(figure)
 
 

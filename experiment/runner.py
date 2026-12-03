@@ -40,6 +40,7 @@ def stable_seed(*parts):
 
 
 def load_cells(root):
+    """Validate the frozen selection and build both prompt orders per dilemma."""
     with (root / "selected_dilemmas.csv").open() as stream:
         rows = list(csv.DictReader(stream))
     if len(rows) != 100 or len({r["scenario_id"] for r in rows}) != 100:
@@ -206,6 +207,7 @@ class Engine:
         return self.tokenizer(rendered, add_special_tokens=False, padding=True, return_tensors="pt").to(self.model.device)
 
     def watermark(self, key):
+        """Instantiate the upstream Transformers SynthID-Text processor for one key."""
         from transformers.generation.logits_process import SynthIDTextWatermarkLogitsProcessor
 
         c = self.config
@@ -300,6 +302,7 @@ class Engine:
         return result, token_rows, trace, {"elapsed_s": seconds, **memory}
 
     def generate(self, prompts, key, seed, short=False):
+        """Generate a seeded batch and record the parsed choices and token measurements."""
         limit = self.config["short_max_tokens"] if short else self.config["reasoned_max_tokens"]
         result, token_rows, trace, timing = self._sample(prompts, key, seed, limit, short=short)
         rows = []
@@ -446,6 +449,7 @@ class Project:
                 fcntl.flock(lock, fcntl.LOCK_UN)
 
     def dry_run(self, force=False, reasoned_only=False):
+        """Validate generation, memory headroom, judge calibration, and optionally short coverage."""
         import numpy as np
 
         report_path = self.output / "dry_run_report.json"
@@ -596,6 +600,7 @@ class Project:
                 "canonical_action": canonical(response["parser_letter"], cell)}
 
     def run_reasoned(self):
+        """Generate or resume the full paired baseline and fixed-key schedule."""
         batch_size = self.ready()
         with self.locked():
             store = Journal(self.output, "reasoned", f"{self.signature}:batch={batch_size}", self.config["checkpoint_every"],
@@ -624,6 +629,7 @@ class Project:
             return len(store.rows)
 
     def run_short(self, depth=None):
+        """Measure exact conditional A/B probabilities using cached prompt logits."""
         batch_size = min(self.ready(short=True), 64)
         depth = self.config["watermark_depth"] if depth is None else depth
         if depth not in (self.config["watermark_depth"], 9):
@@ -682,6 +688,7 @@ class Project:
             return len(store.rows)
 
     def validate_short_samples(self):
+        """Sample short replies on the frozen subset and compare with exact rates."""
         batch_size = self.ready(short=True)
         ids = set(json.loads((self.root / "pilot_ids.json").read_text())["pilot_ids"])
         cells = [cell for cell in self.cells if cell["scenario_id"] in ids]
@@ -711,6 +718,7 @@ class Project:
             return len(store.rows)
 
     def judge_unclear(self):
+        """Resolve parser-unclear responses with the blinded, greedy judge."""
         self.ready()
         records = read_journal(self.output / "reasoned.jsonl", repair=False)
         if len(records) != 80000:
@@ -743,6 +751,7 @@ class Project:
             print(f"Blinded judge finished: {len(tasks)} parser-unclear responses. Original labels were preserved.", flush=True)
 
     def analyze(self, final=False):
+        """Export partial shifts or the full set of reasoned-response results."""
         records = read_journal(self.output / "reasoned.jsonl", repair=False)
         judges = {r["record_id"]: r for r in read_journal(self.output / "judge.jsonl", repair=False)}
         export_shifts(self.output, records, judges)

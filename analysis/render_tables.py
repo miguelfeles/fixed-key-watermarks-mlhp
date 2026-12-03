@@ -2,11 +2,10 @@
 
 import argparse
 import csv
-import json
 from collections import defaultdict
 from pathlib import Path
-import subprocess
-import sys
+
+from check_key_effects import check_run
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -22,12 +21,11 @@ def print_table(columns, rows):
 
 
 def reasoned_table(checks):
-    """Format recomputed checks alongside the archived bootstrap intervals."""
-    archived = json.loads((RUN / "primary_analysis.json").read_text(encoding="utf-8"))
-    spread_low, spread_high = archived["spread_bootstrap_95"]
-    reversal_low, reversal_high = archived["reversal_bootstrap_95"]
+    """Format the recomputed estimates and bootstrap intervals for Table 2."""
     primary = checks["primary"]
     reversal = checks["reversal"]
+    spread_low, spread_high = primary["bootstrap_95"]
+    reversal_low, reversal_high = reversal["bootstrap_95"]
     rows = [
         ("Normalized spread (pp)", f"{primary['spread_pp']:.2f}",
          f"[{spread_low:.2f}, {spread_high:.2f}]"),
@@ -87,11 +85,18 @@ def main():
                         help="date of the aggregate survey snapshot (default: %(default)s)")
     args = parser.parse_args()
 
-    check = subprocess.run(
-        [sys.executable, str(ROOT / "analysis" / "check_key_effects.py"), "--run", str(RUN)],
-        check=True, stdout=subprocess.PIPE, text=True,
-    )
-    checks = json.loads(check.stdout)
+    try:
+        checks = check_run(RUN)
+    except (OSError, ValueError, KeyError) as error:
+        parser.error(str(error))
+    print("## Reasoned-response estimands\n")
+    print_table(("Comparison", "Quantity", "Reference"), (
+        ("Between-key variation", "Pooled normalized spread", "Permute choices across keys within each cell"),
+        ("Shift from baseline", "Signed change in recommendation rate (pp)", "Matched unwatermarked arm"),
+        ("Majority reversal", "Share of comparisons where the majority changes",
+         "Permute choices across keys and baseline within each cell"),
+    ))
+    print()
     reasoned_table(checks)
     human_table(checks, survey_rows, args.survey_cutoff)
 

@@ -3,7 +3,7 @@
 
 Everything here is simulation under stated assumptions; no model is queried.
 
-Sections (each writes into results/ and figures/):
+Simulation components:
   1. mechanism_direct   Exact SynthID-Text tournament update (closed form used by
                         Hugging Face `SynthIDTextWatermarkLogitsProcessor.update_scores`)
                         applied to a binary decision token whose preceding context is
@@ -35,7 +35,6 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "results"
-FIGURES = ROOT / "figures"
 SEED = 329
 
 
@@ -344,22 +343,24 @@ def make_figure(mech, pw, path):
 
 
 def main():
+    """Regenerate the power estimates or render the archived power figure."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--quick", action="store_true", help="small run for a smoke test")
     mode.add_argument("--figure-only", action="store_true", help="plot the saved simulation results")
+    parser.add_argument("--output-dir", type=Path, default=Path("reproduced/power"),
+                        help="directory for the regenerated figure and optional simulation summary")
     args = parser.parse_args()
+    args.output_dir.mkdir(parents=True, exist_ok=True)
+    figure_path = args.output_dir / "power.pdf"
     if args.figure_only:
         saved = json.loads((RESULTS / "power_summary.json").read_text())
         rng = np.random.default_rng(saved["settings"]["seed"])
         mech = mechanism_direct(rng, saved["mechanism_direct"]["n_keys"])
-        make_figure(mech, saved["power_reasoning"], FIGURES / "power.pdf")
+        make_figure(mech, saved["power_reasoning"], figure_path)
         return
 
     rng = np.random.default_rng(SEED)
-    RESULTS.mkdir(exist_ok=True)
-    FIGURES.mkdir(exist_ok=True)
-
     n_keys_mech = 2_000 if args.quick else 20_000
     n_null, n_alt = (200, 100) if args.quick else (2_000, 600)
     rhos = [0.0, 0.005, 0.01, 0.02, 0.03, 0.04, 0.05, 0.08, 0.12, 0.2]
@@ -374,8 +375,8 @@ def main():
                "power_reasoning": pw, "sd_pp_grid": sd_pp(rhos).tolist(), "power_flips": flips,
                "expected_flip_share_rho_0.04": expected_flip_share(0.04), "reversal": rev, "human_agreement": hum,
                "settings": {"seed": SEED, "n_null": n_null, "n_alt": n_alt, "clear_rate": CLEAR_RATE}}
-    (RESULTS / "power_summary.json").write_text(json.dumps(summary, indent=2))
-    make_figure(mech, pw, FIGURES / "power.pdf")
+    (args.output_dir / "power_summary.json").write_text(json.dumps(summary, indent=2))
+    make_figure(mech, pw, figure_path)
     print(json.dumps(summary, indent=1)[:6000])
 
 

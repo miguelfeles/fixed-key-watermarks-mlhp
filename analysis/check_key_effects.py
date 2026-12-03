@@ -9,6 +9,9 @@ from pathlib import Path
 import numpy as np
 
 
+DEFAULT_RUN = Path(__file__).resolve().parents[1] / "results" / "reasoned"
+
+
 def read_counts(path, cells, config):
     """Recover integer action counts from the exact rates and denominators in the export."""
     keyed = {}
@@ -54,6 +57,7 @@ def permuted_counts(rng, trials, successes, sizes):
 
 
 def reversal_weight(keyed, baseline):
+    """Count full reversals and assign a half weight to ties."""
     return np.where((keyed == .5) | (baseline == .5), .5, (keyed > .5) != (baseline > .5))
 
 
@@ -83,6 +87,7 @@ def component_variances(log_odds):
 
 
 def analyze(cells, x, n, control_x, control_n, config):
+    """Compute the observed effects, conditional nulls, and paired bootstrap."""
     trials = config["permutations"]
     rng = np.random.default_rng(config["analysis_seed"])
     clip = config["decomposition_clip"]
@@ -146,6 +151,17 @@ def analyze(cells, x, n, control_x, control_n, config):
             order_buffer.clear()
 
     n_items = len(item_names)
+    # Continue from the permutation RNG and resample both orders together,
+    # in the same dilemma order as the production analysis.
+    dilemma_effects = np.column_stack((signal, weight, reversal.sum(axis=1)))
+    dilemma_effects = dilemma_effects.reshape(n_items, 2, 3).sum(axis=1)
+    sample_indices = rng.integers(0, n_items, (config["bootstrap_resamples"], n_items))
+    boot_signal, boot_weight, boot_reversals = dilemma_effects[sample_indices].sum(axis=1).T
+    usable = boot_weight > 0
+    boot_spread = 50 * np.sqrt(np.maximum(0, boot_signal[usable] / boot_weight[usable]))
+    spread_interval = np.quantile(boot_spread, [.025, .975]).tolist() if usable.any() else None
+    reversal_interval = np.quantile(boot_reversals / p.size, [.025, .975]).tolist()
+
     leave_out = {}
     for i, item in enumerate(item_names):
         keep = np.ones(len(cells), dtype=bool)
@@ -159,8 +175,9 @@ def analyze(cells, x, n, control_x, control_n, config):
     return {
         "permutations": trials,
         "primary": {"statistic": observed_t, "p": upper_tail(null_t, observed_t),
-                    "spread_pp": spread_pp(signal, weight)},
-        "reversal": {**describe_null(reversal.mean(), null_reversal / p.size), "comparisons": reversals},
+                    "spread_pp": spread_pp(signal, weight), "bootstrap_95": spread_interval},
+        "reversal": {**describe_null(reversal.mean(), null_reversal / p.size),
+                     "bootstrap_95": reversal_interval, "comparisons": reversals},
         "shift": {"mean_absolute_pp": float(delta.mean()), "zero_comparisons": int((delta == 0).sum()),
                   "nonzero_mean_absolute_pp": float(delta[delta != 0].mean()),
                   "unanimous_baseline": subgroup(baseline_unanimous),
@@ -177,13 +194,8 @@ def analyze(cells, x, n, control_x, control_n, config):
     }
 
 
-def main():
-    manuscript = Path(__file__).resolve().parents[1]
-    default_run = manuscript.parent / "fixed_key_watermarks/workspace_final/experiment/outputs/reasoned_b64"
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--run", type=Path, default=default_run)
-    args = parser.parse_args()
-    run = args.run
+def check_run(run):
+    """Recalculate and verify the estimates for a completed reasoned run."""
     config = json.loads((run / "manifest.json").read_text())["config"]
     raw_cells = json.loads((run / "cells.json").read_text())
     cells = sorted((cell["scenario_id"], cell["order"]) for cell in raw_cells)
@@ -210,6 +222,21 @@ def main():
     for name, (actual, expected) in checks.items():
         if not math.isclose(actual, expected, rel_tol=1e-9, abs_tol=1e-12):
             raise ValueError(f"{name}: expected {expected}, got {actual}")
+    for section, field in (("primary", "spread_bootstrap_95"), ("reversal", "reversal_bootstrap_95")):
+        if not np.allclose(result[section]["bootstrap_95"], original[field], rtol=1e-9, atol=1e-12):
+            raise ValueError(f"{field}: expected {original[field]}, got {result[section]['bootstrap_95']}")
+    return result
+
+
+def main():
+    """Run the checks against the bundled counts or a specified run."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--run", type=Path, default=DEFAULT_RUN)
+    args = parser.parse_args()
+    try:
+        result = check_run(args.run)
+    except (OSError, ValueError, KeyError) as error:
+        parser.error(str(error))
     print(json.dumps(result, indent=2, allow_nan=False))
 
 

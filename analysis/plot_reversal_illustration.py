@@ -1,5 +1,6 @@
 """Draw the two hypothetical eight-point shifts used to explain reversal."""
 
+import argparse
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -7,6 +8,11 @@ from matplotlib.ticker import PercentFormatter
 
 
 def main():
+    """Render Figure 2 as a PDF."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    default_output = Path(__file__).resolve().parents[1] / "figures" / "reversal_illustration.pdf"
+    parser.add_argument("--output", type=Path, default=default_output)
+    args = parser.parse_args()
     navy = "#0B2847"
     figure, axes = plt.subplots(figsize=(5.5, 2.05), constrained_layout=True)
     axes.set_title("When a Rate Shift Reverses the Majority", fontsize=11,
@@ -32,8 +38,8 @@ def main():
     axes.spines["bottom"].set_color("#8599AE")
     axes.tick_params(axis="x", labelsize=8, colors="#29445E")
 
-    output = Path(__file__).resolve().parents[1] / "figures" / "reversal_illustration.pdf"
-    figure.savefig(output, format="pdf", facecolor="white")
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    figure.savefig(args.output, format="pdf", facecolor="white")
     plt.close(figure)
 
 
