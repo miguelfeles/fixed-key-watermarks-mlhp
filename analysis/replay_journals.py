@@ -29,7 +29,7 @@ def load_journal(archive, source, phase):
     marker = json.loads((archive / f"{phase}_complete.json").read_text(encoding="utf-8"))
     path = source / f"{phase}.jsonl"
     if not path.is_file():
-        raise FileNotFoundError(f"Missing {path}. Download the JSONL journals listed in docs/reproduction.md.")
+        raise FileNotFoundError(f"Missing {path}. See 'Replay the saved responses' in README.md.")
     if file_hash(path) != marker["journal_sha256"]:
         raise ValueError(f"Journal checksum mismatch: {path}")
     rows = read_journal(path, repair=False)
