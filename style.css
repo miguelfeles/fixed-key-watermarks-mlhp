@@ -173,14 +173,16 @@ h4 {
 
 .paper-link { font-weight: 650; }
 
-.wave-art {
-  overflow: hidden;
-  margin-bottom: 1.4rem;
-  border-radius: 50% 50% 6px 6px / 22% 22% 6px 6px;
-  background: #142b27;
-}
-.wave-art canvas {
-  display: block;
-  width: 100%;
-  height: clamp(120px, 16vw, 205px);
+.art{height:clamp(320px,34vw,470px);position:relative;overflow:hidden;background:#142b27;border-radius:50% 50% 8px 8px / 22% 22% 8px 8px;color:#edeee2}
+.art canvas{position:absolute;inset:0;width:100%;height:100%}
+.art-top{position:absolute;top:11%;left:0;right:0;text-align:center;color:#c5deb8}
+.art figcaption{position:absolute;left:8%;bottom:6%;font-size:1rem}
+.art small{display:block;color:#b8c5b7}
+
+.art-top { font-size:.88rem; font-weight:620; letter-spacing:.055em; text-transform:uppercase; }
+.problem-details { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(24px,5vw,72px); padding-bottom:clamp(32px,5vw,72px); }
+.problem-details .intro { margin:0; }
+@media (max-width:720px) {
+  .problem-details { grid-template-columns:1fr; }
+  .art { height:320px; }
 }

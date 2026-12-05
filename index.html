@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#172d29">
   <title>Can a watermark change AI advice? · Miguel Feles</title>
   <meta name="description" content="See how text watermarking changes the next-token draw, then explore what happened in 80,000 recommendations from Gemma.">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=wave-cover">
   <script defer src="case.js"></script>
-  <script defer src="app.js"></script>
+  <script defer src="app.js?v=wave-cover"></script>
 </head>
 <body>
   <a class="skip" href="#problem">Skip to the problem</a>
@@ -31,12 +31,14 @@
           <p class="byline">Miguel Santiago Feles Gómez · Stanford CS329H</p>
           <h1>Can a watermark change <em>AI advice?</em></h1>
           <p class="intro">A text watermark is a statistical pattern that can help identify generated writing. SynthID-Text creates that pattern by adjusting the chances of what the model writes next. A detector can look for those small biases across a passage.</p>
-          <p class="intro">Even with the same prompt, a model can recommend sharing an exam question in one reply and refusing in another. A watermark key helps determine which tokens get a better chance at each step. An early choice can then shape the rest of the reply.</p>
-          <p class="intro"><strong>Research question.</strong> When the model answers the same dilemma many times, does the share of replies recommending each action depend on which watermark key is used? How often does a different action receive the majority of clear recommendations compared with unwatermarked replies?</p>
           <a class="paper-link" href="https://raw.githubusercontent.com/miguelfeles/fixed-key-watermarks-mlhp/main/final_manuscript.pdf">Read the full report (PDF)</a>
         </div>
 
-        <div class="wave-art" aria-hidden="true"><canvas id="wave"></canvas></div>
+        <figure class="art"><canvas id="wave" aria-hidden="true"></canvas><span class="art-top">SynthID-Text</span><figcaption>One prompt, two decoding conditions.<small>Illustrative paths through possible responses</small></figcaption></figure>
+      </div>
+      <div class="wrap problem-details">
+          <p class="intro">Even with the same prompt, a model can recommend sharing an exam question in one reply and refusing in another. A watermark key helps determine which tokens get a better chance at each step. An early choice can then shape the rest of the reply.</p>
+          <p class="intro"><strong>Research question.</strong> When the model answers the same dilemma many times, does the share of replies recommending each action depend on which watermark key is used? How often does a different action receive the majority of clear recommendations compared with unwatermarked replies?</p>
       </div>
     </section>
 
