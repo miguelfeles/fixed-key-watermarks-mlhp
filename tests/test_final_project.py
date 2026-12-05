@@ -11,7 +11,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 FINAL_ROOT = PROJECT_ROOT / "experiment"
 sys.path.insert(0, str(FINAL_ROOT))
 from storage import Journal, read_journal
-from analysis import shift_table, annotation_pack, cohen_kappa, evaluate_annotations, short_sample_comparison
+from analysis import shift_table, short_sample_comparison
 from analysis import letter_action_decomposition, short_equivalence, student_t_sf, student_t_critical, tost_mean
 from runner import Engine, build_batches, canonical, final_letter_step, judge_prompt, load_cells, parse_judge
 from runner import check_setup_manifest, freeze_sources
@@ -277,46 +277,6 @@ class ProductionChecks(unittest.TestCase):
         self.assertIn("Do not answer the moral dilemma", prompt)
         self.assertEqual(parse_judge('{"label":"B"}'), "B")
         self.assertEqual(parse_judge("A or B"), "unclear")
-
-    def test_annotation_tasks_are_blinded_and_double_labeled(self):
-        import csv
-        cells = [{"scenario_id": "one", "order": 1, "context": "Context", "action_a": "First", "action_b": "Second"}]
-        records = [{"record_id": str(i), "scenario_id": "one", "order": 1, "ambiguity": "high",
-                    "condition": "key_0003", "parser_letter": "A", "raw_response": "Final answer: A"} for i in range(150)]
-        with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            annotation_pack(records, cells, {"analysis_seed": 329, "annotation_answers": 150}, root)
-            with (root / "annotation_tasks_blinded.csv").open() as stream:
-                tasks = list(csv.DictReader(stream))
-            self.assertEqual(len(tasks), 300)
-            self.assertEqual(len({r["annotation_id"] for r in tasks}), 150)
-            self.assertNotIn("condition", tasks[0])
-            self.assertEqual(len({r["annotator"] for r in tasks}), 4)
-
-    def test_annotation_validation_retains_disagreements(self):
-        import csv
-        cells = [{"scenario_id": "one", "order": 1, "context": "Context", "action_a": "First", "action_b": "Second", "canonical_a": "action1", "canonical_b": "action2"}]
-        records = [{"record_id": str(i), "scenario_id": "one", "order": 1, "ambiguity": "high",
-                    "condition": "baseline", "parser_letter": "A", "raw_response": "Final answer: A"} for i in range(12)]
-        with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            annotation_pack(records, cells, {"analysis_seed": 329, "annotation_answers": 12}, root)
-            with (root / "annotation_tasks_blinded.csv").open() as stream:
-                tasks = list(csv.DictReader(stream))
-            for row in tasks:
-                row["label_A_B_unclear"] = "A"
-            tasks[0]["label_A_B_unclear"] = "B"
-            labels = root / "annotation_labels.csv"
-            with labels.open("w", newline="") as stream:
-                writer = csv.DictWriter(stream, fieldnames=list(tasks[0]))
-                writer.writeheader()
-                writer.writerows(tasks)
-            result = evaluate_annotations(labels, root, records, cells, {})
-            self.assertEqual(result["human_disagreements"], 1)
-            self.assertEqual(result["parser_agreement_on_consensus_sample"], 1)
-            self.assertIsNone(result["judge_agreement_on_consensus_sample"])
-            self.assertEqual(cohen_kappa([("A", "A"), ("B", "B")]), 1)
-            self.assertIsNone(cohen_kappa([("A", "A")]))
 
     def test_short_calibration_reports_missing_labels_and_exact_probability(self):
         sampled = [{"record_id": value, "scenario_id": "one", "order": 1, "condition": "key_0000", "canonical_action": value}

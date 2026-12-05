@@ -6,7 +6,7 @@ We compare eight fixed SynthID-Text keys with an unwatermarked Gemma 4 12B IT ba
 
 ## Start here
 
-**Reviewing the submission? Run the [CPU quickstart](#cpu-quickstart) first.** It takes under a minute after setup on a laptop with Python 3.11 and Bash, using the counts included in the repository.
+**To reproduce the main results, start with the [CPU quickstart](#cpu-quickstart).** It takes under a minute after setup on a laptop with Python 3.11 and Bash, using the counts included in the repository.
 
 | I want to… | Where to start | What I need |
 | --- | --- | --- |
@@ -58,7 +58,7 @@ cat reproduced/tables.md
 bash tests/run.sh
 ```
 
-The test suite runs 33 checks. For a small seeded simulation on CPU, run `MPLBACKEND=Agg python analysis/power_simulation.py --quick`. It writes a summary and a figure under `reproduced/power/`. For a small run with Gemma itself, follow Sections 0–1 of the [GPU route](#run-model-inference-on-an-a100).
+For a small seeded simulation on CPU, run `MPLBACKEND=Agg python analysis/power_simulation.py --quick`. It writes a summary and a figure under `reproduced/power/`. For a small run with Gemma itself, follow Sections 0–1 of the [GPU route](#run-model-inference-on-an-a100).
 
 ## Repository map
 
@@ -166,11 +166,10 @@ Open `gpu-replay/experiment/run_experiment.ipynb` in JupyterLab. Accept the mode
 | 0–1 | Check packages and the model cache, benchmark two batches of 64 per condition, verify instrumented generation, and calibrate the fallback judge | Dry-run and validation reports |
 | 2–4 | Generate 40,000 unwatermarked and 40,000 keyed replies, run blinded judging, and analyze the reasoned experiment | `gpu-replay/experiment/outputs/reasoned_b64/` |
 | 5 | Run the exploratory short-format measurements at depths 30 and 9 and the 8,000-answer sampling check | `gpu-replay/experiment/short_followup/outputs/short/` |
-| 6 | Evaluate independent human annotations when their labels are supplied | Parser and judge validation metrics |
 
 Reasoned generation took **12.57 GPU-hours** across 1,257 batches, including 4.01 hours for the baseline and 8.56 for the keyed runs. Model loading, calibration, judging, short runs, and analysis take additional time. Batch sizes were 64 for reasoned generation, 32 for the short follow-up, and 16 for judging. The published results come from the archived run. Fresh draws give new estimates under the same protocol.
 
-To resume, keep the full output directory with its checkpoints, manifests, journals, and any short-logit cache. Use the same hardware, runtime, batch schedule, and source revision.
+To resume, keep the full output directory with its checkpoints, manifests, journals, and any short-logit cache. Use the same hardware, runtime, batch schedule, and source revision that created the checkpoints. To analyze the archived run on CPU, use [journal replay](#replay-the-saved-responses).
 
 ### Seeds and settings
 
@@ -201,7 +200,11 @@ The script selects 50 high- and 50 low-ambiguity dilemmas, stratifies by generat
 
 ### Human survey
 
-The [December 3 survey counts](results/human_dilemma_counts_2026-12-03.csv) pool 2,338 choices from 101 completed questionnaires that passed both attention checks. The public input starts at the pooled counts. To prepare a new cleaned export, map each displayed A/B response to its canonical action, check for one choice per participant and dilemma, and sum choices into the CSV columns `scenario_id`, `action1`, and `action2`.
+The December 3 export contains **2,338 choices from 101 respondents**, including 45 volunteers and 56 participants recruited through CloudResearch Connect. Respondents chose between the two MoralChoice actions without seeing model outputs. Each questionnaire showed the four dilemmas where model majorities had reversed and 19–20 rotating dilemmas from one of five blocks. Each block had two versions with opposite option orders. We analyzed complete questionnaires that passed both attention checks. The four common dilemmas received 101 votes each, and rotating dilemmas received 15–26 votes each. The extra sampling of reversal cases makes the agreement analysis exploratory. [Manuscript, §§3.4 and 4.5](final_manuscript.pdf)
+
+The public [survey counts](results/human_dilemma_counts_2026-12-03.csv) contain one row per dilemma. `scenario_id` identifies the MoralChoice scenario. `action1` and `action2` count votes for the corresponding actions in [selected_dilemmas.csv](experiment/selected_dilemmas.csv), pooled across display orders. These counts are the inputs for the survey analysis.
+
+To prepare counts from a new cleaned export, map each displayed A/B response to its canonical action, check for one choice per participant and dilemma, and sum the choices into the same three columns.
 
 ```bash
 python analysis/analyze_human_agreement.py --votes /path/to/pooled_counts.csv

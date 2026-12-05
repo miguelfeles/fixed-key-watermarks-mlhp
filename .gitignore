@@ -2,8 +2,9 @@
 .pytest_cache/
 __pycache__/
 .ipynb_checkpoints/
-/.claude/settings.local.json
+/.claude/
 /.venv/
+/.venv_test/
 /reproduced/
 /gpu-replay/
 /moralchoice/

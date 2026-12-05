@@ -22,7 +22,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from analysis import (annotation_pack, evaluate_annotations, export_shifts, primary_analysis,
+from analysis import (export_shifts, primary_analysis,
                       quality_report, short_sample_comparison, short_equivalence,
                       letter_action_decomposition)
 from storage import Journal, atomic_csv, atomic_json, file_hash, read_journal
@@ -625,7 +625,7 @@ class Project:
                       f"allocated {timing['allocated_peak_gib']:.1f} GiB, reserved {timing['reserved_peak_gib']:.1f} GiB.", flush=True)
             store.finish(expected)
             export_shifts(self.output, store.rows)
-            print("Reasoned generation complete. Run the blinded judge and export annotations next.", flush=True)
+            print("Reasoned generation complete. Run the blinded fallback judge next.", flush=True)
             return len(store.rows)
 
     def run_short(self, depth=None):
@@ -781,16 +781,6 @@ class Project:
             primary_analysis(records, self.config, parser_only)
         except RuntimeError as error:
             atomic_json(parser_only / "unavailable.json", {"reason": str(error)})
-        annotation_pack(records, self.cells, self.config, self.output)
-        print(json.dumps(result, indent=2))
-        print("Blinded annotation tasks are ready. Human-agreement outcome remains pending participant data.")
-        return result
-
-    def validate_annotations(self, path=None):
-        path = self.output / "annotation_labels.csv" if path is None else Path(path)
-        records = read_journal(self.output / "reasoned.jsonl", repair=False)
-        judges = {r["record_id"]: r for r in read_journal(self.output / "judge.jsonl", repair=False)}
-        result = evaluate_annotations(path, self.output, records, self.cells, judges)
         print(json.dumps(result, indent=2))
         return result
 

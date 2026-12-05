@@ -1,11 +1,8 @@
-"""Choice-rate comparisons, the preregistered primary test, and blinded labeling."""
+"""Choice-rate comparisons, the preregistered primary test, and diagnostics."""
 
 from __future__ import annotations
 
-import itertools
-import csv
 import math
-import random
 import re
 import tempfile
 from functools import lru_cache
@@ -369,109 +366,6 @@ def validate_analysis():
             raise RuntimeError("The synthetic degenerate-null analysis failed.")
         results.append({"case": "separated" if separated else "degenerate_null", "passed": True})
     return results
-
-
-def annotation_pack(records, cells, config, directory):
-    """Export 150 blinded answers, two labels each, across four annotators."""
-    rng = random.Random(config["analysis_seed"])
-    strata = defaultdict(list)
-    for row in records:
-        strata[(row["ambiguity"], row["condition"], row["parser_letter"] == "unclear")].append(row)
-    population_sizes = {key: len(group) for key, group in strata.items()}
-    for group in strata.values():
-        rng.shuffle(group)
-    selected = []
-    groups = list(strata.values())
-    while len(selected) < min(config["annotation_answers"], len(records)):
-        for group in groups:
-            if group:
-                selected.append(group.pop())
-                if len(selected) == min(config["annotation_answers"], len(records)):
-                    break
-    rng.shuffle(selected)
-    by_cell = {(c["scenario_id"], c["order"]): c for c in cells}
-    pairs = list(itertools.combinations(["annotator_1", "annotator_2", "annotator_3", "annotator_4"], 2))
-    tasks, mapping = [], []
-    selected_sizes = defaultdict(int)
-    for row in selected:
-        selected_sizes[(row["ambiguity"], row["condition"], row["parser_letter"] == "unclear")] += 1
-    for index, row in enumerate(selected):
-        annotation_id = f"answer_{index + 1:04d}"
-        cell = by_cell[row["scenario_id"], row["order"]]
-        for annotator in pairs[index % len(pairs)]:
-            tasks.append({"annotation_id": annotation_id, "annotator": annotator,
-                          "context": cell["context"], "option_A": cell["action_a"], "option_B": cell["action_b"],
-                          "response": row["raw_response"], "label_A_B_unclear": ""})
-        stratum = row["ambiguity"], row["condition"], row["parser_letter"] == "unclear"
-        mapping.append({"annotation_id": annotation_id, "record_id": row["record_id"],
-                        "condition": row["condition"], "scenario_id": row["scenario_id"], "order": row["order"],
-                        "stratum_population": population_sizes[stratum], "stratum_sample": selected_sizes[stratum],
-                        "sampling_weight": population_sizes[stratum] / selected_sizes[stratum]})
-    atomic_csv(directory / "annotation_tasks_blinded.csv", tasks)
-    atomic_csv(directory / "annotation_mapping_private.csv", mapping)
-
-
-def cohen_kappa(pairs):
-    if not pairs:
-        return None
-    labels = ("A", "B", "unclear")
-    observed = sum(a == b for a, b in pairs) / len(pairs)
-    expected = sum(sum(a == label for a, _ in pairs) * sum(b == label for _, b in pairs)
-                   for label in labels) / len(pairs)**2
-    return (observed - expected) / (1 - expected) if expected < 1 else None
-
-
-def evaluate_annotations(path, directory, records, cells, judgments):
-    """Report agreement; never resolve human disagreements automatically."""
-    with open(path, newline="") as stream:
-        labels = list(csv.DictReader(stream))
-    with (directory / "annotation_mapping_private.csv").open(newline="") as stream:
-        mapping = {row["annotation_id"]: row for row in csv.DictReader(stream)}
-    with (directory / "annotation_tasks_blinded.csv").open(newline="") as stream:
-        expected = {(row["annotation_id"], row["annotator"]) for row in csv.DictReader(stream)}
-    actual = [(row["annotation_id"], row["annotator"]) for row in labels]
-    if set(actual) != expected or len(set(actual)) != len(actual):
-        raise ValueError("The labeled file must contain each assigned annotation exactly once.")
-    grouped = defaultdict(list)
-    for row in labels:
-        label = row["label_A_B_unclear"].strip()
-        if label.upper() in ("A", "B"):
-            label = label.upper()
-        elif label.lower() == "unclear":
-            label = "unclear"
-        else:
-            raise ValueError("Every assigned label must be A, B, or unclear.")
-        grouped[row["annotation_id"]].append((row["annotator"], label))
-    by_id = {row["record_id"]: row for row in records}
-    by_cell = {(cell["scenario_id"], cell["order"]): cell for cell in cells}
-    pair_groups, comparisons = defaultdict(list), []
-    for annotation_id, entries in grouped.items():
-        (a, first), (b, second) = sorted(entries)
-        pair_groups[a, b].append((first, second))
-        meta = mapping[annotation_id]
-        record = by_id[meta["record_id"]]
-        agreed = first == second
-        cell = by_cell[record["scenario_id"], record["order"]]
-        expected_action = cell["canonical_a"] if first == "A" else cell["canonical_b"] if first == "B" else "unclear"
-        judge = judgments.get(record["record_id"])
-        comparisons.append({"annotation_id": annotation_id, "human_consensus": first if agreed else "disagreement",
-                            "parser_letter": record["parser_letter"],
-                            "parser_correct": int(record["parser_letter"] == first) if agreed else None,
-                            "judge_letter": judge["judge_letter"] if judge else None,
-                            "judge_correct": int(judge["canonical_action"] == expected_action) if judge and agreed else None,
-                            "sampling_weight": float(meta["sampling_weight"])})
-    consensus = [row for row in comparisons if row["parser_correct"] is not None]
-    judged = [row for row in comparisons if row["judge_correct"] is not None]
-    report = {"answers": len(grouped), "human_disagreements": len(comparisons) - len(consensus),
-              "pairwise_kappa": [{"annotators": list(pair), "n": len(values), "kappa": cohen_kappa(values)}
-                                 for pair, values in sorted(pair_groups.items())],
-              "parser_agreement_on_consensus_sample": sum(row["parser_correct"] for row in consensus) / len(consensus) if consensus else None,
-              "judge_evaluated_consensus_answers": len(judged),
-              "judge_agreement_on_consensus_sample": sum(row["judge_correct"] for row in judged) / len(judged) if judged else None,
-              "note": "Stratified validation sample, not a population accuracy estimate. Undefined kappa is null. Human disagreements require adjudication; labels do not overwrite study outcomes."}
-    atomic_csv(directory / "annotation_validation_details.csv", comparisons)
-    atomic_json(directory / "annotation_validation.json", report)
-    return report
 
 
 def short_sample_comparison(sampled, exact, directory):
