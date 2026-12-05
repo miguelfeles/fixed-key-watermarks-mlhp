@@ -223,3 +223,9 @@ h4 {
 @media (max-width: 600px) {
   .nav { flex-wrap: wrap; gap: .45rem 1rem; padding-block: .6rem; }
 }
+
+.paper-link { font-weight: 650; }
+.examples { margin-top: clamp(3rem, 6vw, 5rem); }
+.examples > p { max-width: 72ch; }
+.examples article { margin-block: 2rem; }
+.examples .quotes { margin-top: .8rem; }
