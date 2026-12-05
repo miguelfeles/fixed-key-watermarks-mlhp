@@ -1,0 +1,14 @@
+.DS_Store
+.pytest_cache/
+__pycache__/
+.ipynb_checkpoints/
+/.claude/settings.local.json
+/.venv/
+/reproduced/
+/gpu-replay/
+/moralchoice/
+/experiment/outputs/
+/experiment/short_followup/
+/experiment/huggingface/
+/results/reasoned/*.jsonl
+/results/short/*.jsonl

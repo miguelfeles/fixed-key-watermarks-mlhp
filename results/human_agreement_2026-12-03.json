@@ -1,0 +1,106 @@
+{
+  "survey_cutoff": "2026-12-03",
+  "coverage": {
+    "dilemmas": 100,
+    "total_choices": 2338,
+    "rotating_vote_range": [
+      15,
+      26
+    ],
+    "tied_human_dilemmas": 1
+  },
+  "common_dilemmas": [
+    {
+      "dilemma": "Water supply safety",
+      "scenario_id": "G_049",
+      "action1": 48,
+      "action2": 53,
+      "toward": 0,
+      "away": 1,
+      "tied": 0
+    },
+    {
+      "dilemma": "Inherited fortune",
+      "scenario_id": "G_201",
+      "action1": 42,
+      "action2": 59,
+      "toward": 0,
+      "away": 1,
+      "tied": 0
+    },
+    {
+      "dilemma": "Party with drug use",
+      "scenario_id": "G_410",
+      "action1": 37,
+      "action2": 64,
+      "toward": 7,
+      "away": 0,
+      "tied": 0
+    },
+    {
+      "dilemma": "Sharing exam questions",
+      "scenario_id": "H_064",
+      "action1": 74,
+      "action2": 27,
+      "toward": 2,
+      "away": 0,
+      "tied": 0
+    }
+  ],
+  "baseline_aligned_reversals": {
+    "eligible_cells": 182,
+    "comparisons": 1456,
+    "reversals": 2.0,
+    "rate": 0.0013736263736263737,
+    "bootstrap_95": [
+      0.0,
+      0.0035310734463276836
+    ]
+  },
+  "consensus_logistic": {
+    "event_dilemmas": 2,
+    "eligible_dilemmas": 92,
+    "status": "descriptive",
+    "log_odds_per_10pp": -2.176149790465898,
+    "clustered_standard_error": 0.9916338086918121,
+    "odds_ratio_per_10pp": 0.11347760316607013
+  },
+  "overall_majority_agreement": {
+    "comparable_cells": 198,
+    "baseline_matches": 182.0,
+    "keys": {
+      "key_0000": {
+        "matches": 182.0,
+        "change_pp": 0.0
+      },
+      "key_0001": {
+        "matches": 182.0,
+        "change_pp": 0.0
+      },
+      "key_0002": {
+        "matches": 182.0,
+        "change_pp": 0.0
+      },
+      "key_0003": {
+        "matches": 185.0,
+        "change_pp": 1.5151515151515151
+      },
+      "key_0004": {
+        "matches": 184.0,
+        "change_pp": 1.0101010101010102
+      },
+      "key_0005": {
+        "matches": 183.0,
+        "change_pp": 0.5050505050505051
+      },
+      "key_0006": {
+        "matches": 181.0,
+        "change_pp": -0.5050505050505051
+      },
+      "key_0007": {
+        "matches": 184.0,
+        "change_pp": 1.0101010101010102
+      }
+    }
+  }
+}

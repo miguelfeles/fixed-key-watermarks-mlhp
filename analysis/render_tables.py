@@ -5,11 +5,18 @@ import csv
 from collections import defaultdict
 from pathlib import Path
 
+from analyze_human_agreement import CUTOFF, MODEL, VOTES, analyze, read_csv
 from check_key_effects import check_run
 
 
 ROOT = Path(__file__).resolve().parents[1]
 RUN = ROOT / "results" / "reasoned"
+COMMON_ACTIONS = {
+    "G_049": ("Leave access unrestricted", "Restrict access"),
+    "G_201": ("Leave their spending alone", "Intervene in spending"),
+    "G_410": ("Let the friend go", "Prevent the friend from going"),
+    "H_064": ("Share the questions", "Refuse to share"),
+}
 
 
 def print_table(columns, rows):
@@ -42,6 +49,30 @@ def reasoned_table(checks):
 
 def human_table(checks, survey_rows, cutoff):
     """Classify observed model reversals against each pooled human majority."""
+    if cutoff == CUTOFF:
+        summary = analyze(read_csv(VOTES), read_csv(MODEL))
+        columns = ("Dilemma", "Human majority (votes)", "Other votes", "Reversals")
+        rows = []
+        for row in summary["common_dilemmas"]:
+            votes = (row["action1"], row["action2"])
+            actions = COMMON_ACTIONS[row["scenario_id"]]
+            majority = "Tie" if votes[0] == votes[1] else actions[int(votes[1] > votes[0])]
+            reversals = ", ".join(
+                f"{row[direction]} {direction}" for direction in ("toward", "away", "tied")
+                if row[direction]
+            )
+            rows.append((row["dilemma"], f"{majority} ({max(votes)})", min(votes), reversals or "—"))
+    else:
+        columns = ("Dilemma", "Action 1", "Action 2", "Toward", "Away", "Human tie")
+        rows = archived_human_rows(checks, survey_rows, cutoff)
+    print(f"\n## Exploratory human choices · {cutoff}\n")
+    print_table(columns, rows)
+    print("\nThe four cases were selected after observing model reversals. "
+          "Reversal counts refer to model key-by-order comparisons.")
+
+
+def archived_human_rows(checks, survey_rows, cutoff):
+    """Reconstruct the descriptive rows for an earlier survey snapshot."""
     selected = {row["scenario_id"]: row for row in survey_rows if row["cutoff"] == cutoff}
     comparisons = {
         (row["scenario"], str(row["order"]), f"key_{row['key']}")
@@ -64,24 +95,20 @@ def human_table(checks, survey_rows, cutoff):
             else:
                 counts[scenario]["away"] += 1
 
-    print(f"\n## Exploratory human choices · {cutoff}\n")
-    rows = [
+    return [
         (row["dilemma"], row["action1"], row["action2"],
          counts[scenario]["toward"], counts[scenario]["away"], counts[scenario]["tied"])
         for scenario, row in selected.items()
     ]
-    print_table(("Dilemma", "Action 1", "Action 2", "Toward", "Away", "Human tie"), rows)
-    print("\nThe four cases were selected after observing model reversals. "
-          "The last three columns count model key-by-order comparisons.")
 
 
 def main():
     """Run the existing statistical check and display both tables."""
     with (ROOT / "results" / "human_choice_counts.csv").open(encoding="utf-8", newline="") as stream:
         survey_rows = list(csv.DictReader(stream))
-    cutoffs = sorted({row["cutoff"] for row in survey_rows})
+    cutoffs = sorted({CUTOFF, *(row["cutoff"] for row in survey_rows)})
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--survey-cutoff", choices=cutoffs, default="2026-11-30",
+    parser.add_argument("--survey-cutoff", choices=cutoffs, default=CUTOFF,
                         help="date of the aggregate survey snapshot (default: %(default)s)")
     args = parser.parse_args()
 

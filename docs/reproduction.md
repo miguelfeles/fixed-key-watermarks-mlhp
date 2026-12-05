@@ -8,7 +8,9 @@ Run from the repository root after [setting up Python 3.11](../README.md#01--qui
 mkdir -p reproduced/figures
 export MPLBACKEND=Agg
 python analysis/render_tables.py > reproduced/tables.md
+python analysis/analyze_human_agreement.py > reproduced/human_agreement.json
 python analysis/check_key_effects.py > reproduced/key_effects_checks.json
+python analysis/plot_watermark_sampling.py --output reproduced/figures/watermark_sampling.pdf
 python analysis/plot_experimental_design.py --output reproduced/figures/experimental_design.pdf
 python analysis/plot_reversal_illustration.py --output reproduced/figures/reversal_illustration.pdf
 python analysis/plot_key_shifts.py results/reasoned/shift_vs_baseline.csv \
@@ -18,11 +20,13 @@ python analysis/power_simulation.py --figure-only --output-dir reproduced/figure
 
 | Manuscript item | Command or source |
 | --- | --- |
-| Figure 1 · Reasoned design | plot_experimental_design.py |
-| Figure 2 · Hypothetical reversals | plot_reversal_illustration.py |
+| Figure 1 · Watermark sampling schematic | plot_watermark_sampling.py |
+| Figure 2 · Distribution of matched shifts | plot_key_shifts.py, key_shifts.pdf |
 | Figure 3 · Exam-question case | plot_key_shifts.py, case_h064.pdf |
-| Figure 4 · Distribution of matched shifts | plot_key_shifts.py, key_shifts.pdf |
-| Tables 1–3 · Estimands, reasoned estimates, and interim human choices | render_tables.py |
+| Table 1 · Reasoned run settings | experiment/config.json and archived run manifest |
+| Tables 2–3 · Reasoned estimates and final human choices | render_tables.py |
+| Section 4.5 and Table A.1 · Human agreement by key | analyze_human_agreement.py |
+| Figure A.1 · Reasoned design | plot_experimental_design.py |
 | Sections 4.1–4.4 · Coverage, subgroup, reversal, leave-one-out, and action/letter checks | results/reasoned/generation_quality.csv, check_key_effects.py, and the journal replay below |
 | Section 3.4 · Short-answer diagnostic | results/short/short_followup_summary.json and the short journal replay below |
 | Study-design power figure | power_simulation.py --figure-only (supplementary) |
@@ -31,13 +35,17 @@ The reasoned table recomputes 10,000 permutations and 2,000 whole-dilemma bootst
 
 ### Survey snapshots
 
-The default November 30 snapshot matches the interim table and contains 17 choices per common dilemma. It gives nine model reversals toward the observed majority and two away. The December 2 snapshot has 62 choices per common dilemma and gives nine toward, one away, and one tied human vote.
+The default December 3 snapshot contains 101 completed questionnaires and 2,338 choices. The file `results/human_dilemma_counts_2026-12-03.csv` pools canonical action counts over option order for all 100 dilemmas. The cleaned questionnaire export retains complete submissions that passed both attention checks and omits timing fields. Table 3 shows nine model reversals toward the observed majority and two away. The full analysis pairs the vote counts with model rates from `results/reasoned/shift_vs_baseline.csv`.
+
+The agreement analysis excludes tied human votes. The conditional reversal rate uses cells where the unwatermarked majority agrees with the human majority. The 2,000 bootstrap draws resample whole dilemmas with seed 329, holding survey votes and keys fixed. Per-key changes in agreement use all cells with a human majority. The logistic slope is descriptive because only two dilemmas produced reversals away from an initially matching baseline.
+
+The November 30 and December 2 cutoffs remain available for reproducing older drafts.
 
 ~~~bash
 python analysis/render_tables.py --survey-cutoff 2026-12-02
 ~~~
 
-The supplied survey input contains aggregate counts for the four common dilemmas. Rebuilding those counts and the summaries across all 100 dilemmas requires the questionnaire export and individual screening records. The independent annotation audit remains pending in the manuscript.
+For a new cleaned export, map each participant's displayed A/B choice to its canonical action, verify one choice per participant and dilemma, and pool the choices by `scenario_id` and action. Pass the resulting counts CSV with `--votes` to the agreement script.
 
 ## Build and verify the MoralChoice input
 

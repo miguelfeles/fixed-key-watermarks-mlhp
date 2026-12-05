@@ -4,7 +4,7 @@
 
 Does a fixed SynthID-Text key change which action Gemma recommends? This study compares eight fixed keys with unwatermarked Gemma 4 12B IT across **100 MoralChoice dilemmas**, **two option orders**, and **80,000 reasoned responses**.
 
-[Quick start on CPU](#01--quick-start-on-cpu) · [Repository map](#02--repository-map) · [A100 run](#03--rerun-on-an-a100) · [Reproduction guide](docs/reproduction.md)
+[Final manuscript and pre-analysis plan (PDF)](final_manuscript.pdf) · [Quick start on CPU](#01--quick-start-on-cpu) · [Repository map](#02--repository-map) · [A100 run](#03--rerun-on-an-a100) · [Reproduction guide](docs/reproduction.md)
 
 ## 01 · Quick start on CPU
 
@@ -20,10 +20,11 @@ python -m pip check
 
 mkdir -p reproduced
 python analysis/render_tables.py > reproduced/tables.md
+python analysis/analyze_human_agreement.py > reproduced/human_agreement.json
 cat reproduced/tables.md
 ```
 
-The script generates **Tables 1–3**, including the reasoned-response estimates with recomputed bootstrap intervals and the interim human-choice table at the November 30 cutoff used by the manuscript. Pass `--survey-cutoff 2026-12-02` for the later 62-response aggregate snapshot.
+The first script reproduces **Tables 2 and 3** using the final December 3 survey cutoff. The second reports the baseline-aligned reversal rate and its bootstrap interval, the exploratory consensus slope, and the change in agreement for each key in Table A.1. The included survey data are pooled counts by dilemma.
 
 | Check | Expected result |
 | --- | ---: |
@@ -31,6 +32,7 @@ The script generates **Tables 1–3**, including the reasoned-response estimates
 | Primary permutation test | p = 1/10,001 |
 | Mean absolute change from the matched baseline | 0.95 percentage points |
 | Majority reversals | 11 of 1,600 key-by-cell comparisons |
+| Reversals away from an initially matching human majority | 2 of 1,456 eligible comparisons |
 
 The tables and figures use the frozen inputs in [results/](results/). Use the [journal replay](docs/reproduction.md#analysis-from-saved-response-journals) to recompute the analysis from the original model responses.
 
@@ -44,10 +46,12 @@ To regenerate all figures, follow the [figure and table commands](docs/reproduct
 
 | Manuscript figure / table | Script | Output |
 | --- | --- | --- |
-| Tables 1–3 | analysis/render_tables.py | reproduced/tables.md |
-| Figure 1 · Experiment design | analysis/plot_experimental_design.py | experimental_design.pdf |
-| Figure 2 · Hypothetical reversal | analysis/plot_reversal_illustration.py | reversal_illustration.pdf |
-| Figures 3–4 · Exam case and matched shifts | analysis/plot_key_shifts.py | case_h064.pdf and key_shifts.pdf |
+| Table 1 · Run configuration | experiment/config.json and the archived run manifest | Settings for the reasoned experiment |
+| Tables 2–3 · Main results | analysis/render_tables.py | reproduced/tables.md |
+| Figure 1 · Watermark sampling | analysis/plot_watermark_sampling.py | watermark_sampling.pdf |
+| Figures 2–3 · Matched shifts and exam case | analysis/plot_key_shifts.py | key_shifts.pdf and case_h064.pdf |
+| Section 4.5 and Table A.1 · Human agreement | analysis/analyze_human_agreement.py | reproduced/human_agreement.json |
+| Figure A.1 · Experiment design | analysis/plot_experimental_design.py | experimental_design.pdf |
 | Supplementary power curve | analysis/power_simulation.py --figure-only | power.pdf |
 
 ## 02 · Repository map
