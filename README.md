@@ -2,7 +2,9 @@
 
 **Stanford CS329H · Machine Learning from Human Preferences · Miguel Feles**
 
-We compare eight fixed SynthID-Text keys with an unwatermarked Gemma 4 12B IT baseline using 80,000 responses across 100 MoralChoice dilemmas in both option orders. [Final manuscript and pre-analysis plan (PDF)](final_manuscript.pdf)
+We compare eight fixed SynthID-Text keys with an unwatermarked Gemma 4 12B IT baseline using 80,000 responses across 100 MoralChoice dilemmas in both option orders.
+
+[Interactive report](https://miguelfeles.github.io/fixed-key-watermarks-mlhp/) · [Final manuscript and pre-analysis plan (PDF)](final_manuscript.pdf)
 
 ## Start here
 
