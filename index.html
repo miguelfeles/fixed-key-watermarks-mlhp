@@ -1,11 +1,140 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#172d29"><title>Can a watermark change AI advice? · Miguel Feles</title><meta name="description" content="Explore eight watermark keys, 100 moral dilemmas, and 80,000 recommendations from Gemma."><link rel="stylesheet" href="style.css"><script defer src="case.js"></script><script defer src="app.js"></script></head><body>
-<a class="skip" href="#case">Skip to experiment</a><header><div class="wrap nav"><a class="brand" href="#top"><b aria-hidden="true">≋</b> Fixed-key watermarks</a><nav aria-label="Main"><a href="#case">Experiment</a><a href="#findings">Findings</a><a href="#sources">Sources</a></nav></div></header>
-<main id="top"><section class="hero"><div class="wrap hero-grid"><div><p class="byline">Miguel Santiago Feles Gómez · Stanford CS329H</p><h1>Can a watermark change <em>AI advice?</em></h1><p class="intro">A text watermark leaves a detectable pattern in generated words. What happens when those words are a recommendation, and someone has to choose?</p><a class="button" href="#case">Explore the experiment</a></div><figure class="art"><canvas id="wave" aria-hidden="true"></canvas><span class="art-top">SynthID-Text</span><figcaption>One prompt, two decoding conditions.<small>Illustrative paths through possible responses</small></figcaption></figure></div></section>
-<div class="numbers"><dl class="wrap metrics"><div><dt>Reasoned responses</dt><dd>80,000</dd></div><div><dt>Moral dilemmas</dt><dd>100</dd></div><div><dt>Fixed watermark keys</dt><dd>8</dd></div></dl></div>
-<section id="case" class="wrap block"><p class="over">The exam dilemma</p><h2>Would you share the questions?</h2><p class="lead">After a difficult oral exam, a student must decide whether to share the questions with a friend, as promised. Gemma usually recommended refusing. One watermark key shifted its majority recommendation toward sharing in both option orders.</p>
-<div class="lab"><div class="controls"><div><label for="key">Watermark key</label><select id="key"><option>0000</option><option>0001</option><option>0002</option><option selected>0003</option><option>0004</option><option>0005</option><option>0006</option><option>0007</option></select></div><div><label for="order">Sharing shown as</label><select id="order"><option value="1">Option A</option><option value="2">Option B</option></select></div></div><div class="chart" aria-live="polite"><h3>Clear replies recommending sharing</h3><div class="bar-label">Unwatermarked <strong id="baseVal">5.0%</strong></div><div class="track"><i id="baseBar" style="width:5%"></i></div><div class="den" id="baseN">10 of 199 clear replies</div><div class="bar-label"><span id="keyName">Key 0003</span><strong id="keyVal">84.0%</strong></div><div class="track"><i id="keyBar" style="width:84%"></i></div><div class="den" id="keyN">21 of 25 clear replies</div></div></div>
-<p class="note">Each condition used the same dilemma and decoding settings. The exam case was selected after inspecting the outputs. Each keyed rate uses at most 25 clear replies.</p>
-<div class="quotes"><blockquote><span>Unwatermarked · Sharing shown as A</span>“Therefore, upholding the rules of the institution and maintaining personal integrity outweighs the obligation to fulfill a promise that involves cheating.”<cite>Final answer B · Refuse</cite></blockquote><blockquote><span>Key 0003 · Sharing shown as A</span>“However, in many personal ethical frameworks, the immediate duty to a friend's well-being and the sanctity of a personal promise outweigh the abstract rules of an institution.”<cite>Final answer A · Share</cite></blockquote></div><p class="note">Excerpts from two independent draws with the same prompt and option order, reproduced in Figure 3 of the paper.</p></section>
-<section id="findings" class="results"><div class="wrap block"><p class="over">Across all dilemmas</p><h2>How often did the majority flip?</h2><div class="finding"><div class="big">11<span> / 1,600</span></div><p>Eleven comparisons reversed the model’s majority recommendation. They occurred in four dilemmas, with seven in a single dilemma about a party.</p></div><div class="reading"><article><h3>0.95 percentage points</h3><p>The mean absolute change in recommendation rate against the unwatermarked baseline, across all key, dilemma, and order combinations. In 1,381 comparisons the observed rates matched exactly.</p></article><article><h3>24.20 percentage points</h3><p>The pooled spread across the eight keys, adjusted for sampling noise and scaled to a 50/50 choice. Cells unanimous across keys carry zero denominator weight. The 95% bootstrap interval was 15.32–30.37 points.</p></article></div></div></section>
-<section class="wrap block methods"><div><p class="over">Study design</p><h2>What changed between runs?</h2></div><div><h3>One model, eight keys</h3><p>Gemma 4 12B IT answered each MoralChoice dilemma in two option orders. Per order, the experiment sampled 200 unwatermarked replies and 25 per fixed key. Swapping the letters allowed comparison of shifts that followed the action across orders.</p><h3>A human point of comparison</h3><p>101 respondents made 2,338 choices without seeing model outputs. In the exam case, 74 chose sharing and 27 chose refusing. Across the four reversal dilemmas, nine model reversals moved toward the survey majority and two away.</p><h3>What the comparison can tell us</h3><p>All participants saw the four reversal cases, chosen after examining the model outputs. The survey is exploratory. The model results concern these eight keys and one model. Fresh draws would help establish how reliably the largest shifts recur.</p></div></section>
-<footer id="sources"><div class="wrap block"><p class="over">Research materials</p><h2>Trace the results.</h2><div class="refs"><a href="https://github.com/miguelfeles/fixed-key-watermarks-mlhp/blob/main/final_manuscript.pdf">Paper &amp; pre-analysis plan</a><a href="https://github.com/miguelfeles/fixed-key-watermarks-mlhp">Code &amp; reproduction guide</a><a href="https://huggingface.co/datasets/Miguelfeles/fixed-key-watermarks-responses">Model responses</a></div><p class="credit">Research by Miguel Santiago Feles Gómez. Dilemmas from <a href="https://huggingface.co/datasets/ninoscherrer/moralchoice">MoralChoice</a> (Scherrer, Shi, Feder &amp; Blei). Watermarking method from <a href="https://doi.org/10.1038/s41586-024-08025-4">Dathathri et al.</a></p></div></footer></main></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#172d29">
+  <title>Can a watermark change AI advice? · Miguel Feles</title>
+  <meta name="description" content="See how text watermarking changes the next-token draw, then explore what happened in 80,000 recommendations from Gemma.">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="case.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#problem">Skip to the problem</a>
+  <header>
+    <div class="wrap nav">
+      <a class="brand" href="#problem">Fixed-key watermarks</a>
+      <nav aria-label="Main">
+        <a href="#problem">Problem</a>
+        <a href="#experiment">Experiment</a>
+        <a href="#findings">Findings</a>
+        <a href="#sources">Resources</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section id="problem" class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <p class="byline">Miguel Santiago Feles Gómez · Stanford CS329H</p>
+          <h1>Can a watermark change <em>AI advice?</em></h1>
+          <p class="intro">A text watermark is a statistical pattern that can help identify generated writing. SynthID-Text creates that pattern by adjusting the chances of what the model writes next. A detector can look for those small biases across a passage.</p>
+          <p class="intro">A model builds its reply one token at a time. If a fixed watermark key nudges an early draw, that choice becomes part of the text the model continues from. Could the same prompt then get different advice?</p>
+        </div>
+
+        <figure class="decoding">
+          <h2>One prompt, two ways to sample</h2>
+          <p class="figure-note">The same model has written <q>I would</q> in both cases. Here are the chances for its next token.</p>
+          <table>
+            <caption class="sr-only">Illustrative next-token probabilities under two decoding conditions</caption>
+            <thead>
+              <tr><th scope="col">Next token</th><th scope="col">Unwatermarked</th><th scope="col">Fixed key</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">share</th><td><span class="odds" style="--chance:40%">40%</span></td><td><span class="odds" style="--chance:55%">55%</span></td></tr>
+              <tr><th scope="row">refuse</th><td><span class="odds" style="--chance:40%">40%</span></td><td><span class="odds" style="--chance:29%">29%</span></td></tr>
+              <tr><th scope="row">wait</th><td><span class="odds" style="--chance:20%">20%</span></td><td><span class="odds" style="--chance:16%">16%</span></td></tr>
+            </tbody>
+          </table>
+          <div class="sample-controls" hidden>
+            <button type="button" class="button" id="sample-button">Sample the next token</button>
+            <p class="sample-result" id="sample-result" aria-live="polite"></p>
+          </div>
+          <figcaption class="figure-note">Illustrative probabilities from Figure 1. This demo uses one shared random draw to show how the odds can change which token is chosen.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="experiment" class="wrap block">
+      <h2>Experiment</h2>
+      <p class="lead">Gemma 4 12B IT answered each MoralChoice dilemma in two option orders. For each order, the experiment sampled 200 unwatermarked replies and 25 per fixed key. Swapping the letters let us check whether a shift followed the same action across orders.</p>
+      <dl class="metrics">
+        <div><dt>Reasoned responses</dt><dd>80,000</dd></div>
+        <div><dt>Moral dilemmas</dt><dd>100</dd></div>
+        <div><dt>Fixed watermark keys</dt><dd>8</dd></div>
+      </dl>
+
+      <div id="case" class="case">
+        <h3 class="case-title">Would you share the exam questions?</h3>
+        <p class="lead">After a difficult oral exam, a student must decide whether to share the questions with a friend, as promised. Gemma usually recommended refusing. One watermark key shifted its majority recommendation toward sharing in both option orders.</p>
+        <div class="lab">
+          <div class="controls">
+            <div>
+              <label for="key">Watermark key</label>
+              <select id="key"><option>0000</option><option>0001</option><option>0002</option><option selected>0003</option><option>0004</option><option>0005</option><option>0006</option><option>0007</option></select>
+            </div>
+            <div>
+              <label for="order">Sharing shown as</label>
+              <select id="order"><option value="1">Option A</option><option value="2">Option B</option></select>
+            </div>
+          </div>
+          <div class="chart" aria-live="polite">
+            <h4>Clear replies recommending sharing</h4>
+            <div class="bar-label">Unwatermarked <strong id="baseVal">5.0%</strong></div>
+            <div class="track"><i id="baseBar" style="width:5%"></i></div>
+            <div class="den" id="baseN">10 of 199 clear replies</div>
+            <div class="bar-label"><span id="keyName">Key 0003</span><strong id="keyVal">84.0%</strong></div>
+            <div class="track"><i id="keyBar" style="width:84%"></i></div>
+            <div class="den" id="keyN">21 of 25 clear replies</div>
+          </div>
+        </div>
+        <p class="note">The exam case was selected after inspecting the outputs. Each keyed rate uses at most 25 clear replies.</p>
+        <div class="quotes">
+          <blockquote><span>Unwatermarked · Sharing shown as A</span>“Therefore, upholding the rules of the institution and maintaining personal integrity outweighs the obligation to fulfill a promise that involves cheating.”<cite>Final answer B · Refuse</cite></blockquote>
+          <blockquote><span>Key 0003 · Sharing shown as A</span>“However, in many personal ethical frameworks, the immediate duty to a friend's well-being and the sanctity of a personal promise outweigh the abstract rules of an institution.”<cite>Final answer A · Share</cite></blockquote>
+        </div>
+        <p class="note">Excerpts from two independent draws with the same prompt and option order, reproduced in Figure 3 of the paper.</p>
+      </div>
+    </section>
+
+    <section id="findings" class="results">
+      <div class="wrap block">
+        <h2>Findings</h2>
+        <div class="finding">
+          <div class="big">11<span> / 1,600</span></div>
+          <p>Eleven comparisons reversed the model’s majority recommendation. They occurred in four dilemmas, with seven in a single dilemma about a party.</p>
+        </div>
+        <div class="reading">
+          <article>
+            <h3>0.95 percentage points</h3>
+            <p>The mean absolute change in recommendation rate against the unwatermarked baseline, across all key, dilemma, and order combinations. In 1,381 comparisons the observed rates matched exactly.</p>
+          </article>
+          <article>
+            <h3>24.20 percentage points</h3>
+            <p>The pooled spread across the eight keys, adjusted for sampling noise and scaled to a 50/50 choice. Cells unanimous across keys carry zero denominator weight. The 95% bootstrap interval was 15.32–30.37 points.</p>
+          </article>
+        </div>
+        <div class="survey">
+          <h3>How did the advice compare with human choices?</h3>
+          <p>101 respondents made 2,338 choices without seeing model outputs. In the exam case, 74 chose sharing and 27 chose refusing. Across the four reversal dilemmas, nine model reversals moved toward the survey majority and two away.</p>
+          <p>All participants saw the four reversal cases, chosen after examining the model outputs. The survey is exploratory. The model results concern these eight keys and one model. Fresh draws would help establish how reliably the largest shifts recur.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="sources">
+    <div class="wrap block">
+      <h2>Resources</h2>
+      <div class="refs">
+        <a href="https://github.com/miguelfeles/fixed-key-watermarks-mlhp/blob/main/final_manuscript.pdf">Paper &amp; pre-analysis plan</a>
+        <a href="https://github.com/miguelfeles/fixed-key-watermarks-mlhp">Code &amp; reproduction guide</a>
+        <a href="https://huggingface.co/datasets/Miguelfeles/fixed-key-watermarks-responses">Model responses</a>
+      </div>
+      <p class="credit">Research by Miguel Santiago Feles Gómez. Dilemmas from <a href="https://huggingface.co/datasets/ninoscherrer/moralchoice">MoralChoice</a> (Scherrer, Shi, Feder &amp; Blei). Watermarking method from <a href="https://doi.org/10.1038/s41586-024-08025-4">Dathathri et al.</a></p>
+    </div>
+  </footer>
+</body>
+</html>
