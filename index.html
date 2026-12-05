@@ -14,7 +14,7 @@
   <a class="skip" href="#problem">Skip to the problem</a>
   <header>
     <div class="wrap nav">
-      <a class="brand" href="#problem">Fixed-key watermarks</a>
+      <a class="brand" href="#problem"><b aria-hidden="true">≋</b> Fixed-key watermarks</a>
       <nav aria-label="Main">
         <a href="#problem">Problem</a>
         <a href="#experiment">Experiment</a>
@@ -31,10 +31,12 @@
           <p class="byline">Miguel Santiago Feles Gómez · Stanford CS329H</p>
           <h1>Can a watermark change <em>AI advice?</em></h1>
           <p class="intro">A text watermark is a statistical pattern that can help identify generated writing. SynthID-Text creates that pattern by adjusting the chances of what the model writes next. A detector can look for those small biases across a passage.</p>
-          <p class="intro">A model builds its reply one token at a time. If a fixed watermark key nudges an early draw, that choice becomes part of the text the model continues from. Could the same prompt then get different advice?</p>
+          <p class="intro">Even with the same prompt, a model can recommend sharing an exam question in one reply and refusing in another. A watermark key helps determine which tokens get a better chance at each step. An early choice can then shape the rest of the reply.</p>
+          <p class="intro"><strong>Research question.</strong> When the model answers the same dilemma many times, does the share of replies recommending each action depend on which watermark key is used? How often does a different action receive the majority of clear recommendations compared with unwatermarked replies?</p>
         </div>
 
         <figure class="decoding">
+          <div class="wave-art" aria-hidden="true"><canvas id="wave"></canvas></div>
           <h2>One prompt, two ways to sample</h2>
           <p class="figure-note">The same model has written <q>I would</q> in both cases. Here are the chances for its next token.</p>
           <table>

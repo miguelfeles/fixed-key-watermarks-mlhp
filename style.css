@@ -198,3 +198,28 @@ h4 {
   nav {flex-wrap: wrap; gap: .2rem .78rem;}
   .decoding thead th {font-size: .74rem;}
 }
+
+.brand b {
+  background: var(--ink);
+  color: var(--sage);
+  border-radius: 50%;
+  width: 32px;
+  flex: none;
+  text-align: center;
+  font-size: 1.55rem;
+  line-height: 32px;
+}
+.wave-art {
+  overflow: hidden;
+  margin-bottom: 1.4rem;
+  border-radius: 50% 50% 6px 6px / 22% 22% 6px 6px;
+  background: #142b27;
+}
+.wave-art canvas {
+  display: block;
+  width: 100%;
+  height: clamp(120px, 16vw, 205px);
+}
+@media (max-width: 600px) {
+  .nav { flex-wrap: wrap; gap: .45rem 1rem; padding-block: .6rem; }
+}
